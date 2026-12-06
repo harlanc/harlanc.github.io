@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 64" width="180" height="64" fill="none" role="img" aria-label="XIU">
+  <!-- XIU Horizontal Wordmark Lockup — Dark Mode -->
+  <g id="xiu-mark">
+    <path d="M10 55h12l7.93-11.4-6-8.62L10 55Z" fill="#ff6b42"/>
+    <path d="M34.07 20.4L42 9h12L40.07 29.02l-6-8.62Z" fill="#ff6b42"/>
+    <path d="M10 9h12l32 46H42L10 9Z" fill="#f8fafc"/>
+  </g>
+  <g id="xiu-wordmark" fill="#f8fafc">
+    <!-- X -->
+    <path d="M72 14h9.2L106 50h-9.2L72 14Z"/>
+    <path d="M96.8 14H106L81.2 50H72l24.8-36Z"/>
+    <!-- I -->
+    <rect x="116" y="14" width="8" height="36" rx="1"/>
+    <!-- U -->
+    <path d="M135 14h8v19a9 9 0 0 0 18 0V14h8v19c0 9.39-7.61 17-17 17s-17-7.61-17-17V14Z"/>
+  </g>
+</svg>

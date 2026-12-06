@@ -477,50 +477,52 @@ function SponsorStrip() {
   return (
     <section id="sponsors" className={styles.section}>
       <div className="container">
-        <div className={styles.sponsorSection}>
-          <div className={styles.sponsorHeader}>
+        <div className={styles.editorialSplit}>
+          <div>
             <h2 className={styles.sectionHeading}>
               <Translate id="homepage.sponsors.heading">Sponsors</Translate>
             </h2>
-            <p className={styles.sponsorIntro}>
+            <p className={styles.sectionBody}>
               <Translate id="homepage.sponsors.intro">
                 We thank our sponsors for supporting the ongoing development of XIU.
               </Translate>
             </p>
           </div>
 
-          <a
-            href="https://www.recall.ai/product/meeting-recording-api?utm_source=github&utm_medium=sponsorship&utm_campaign=harlanc-xiu"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.sponsorCard}
-          >
-            <div className={styles.sponsorLogoWrap}>
-              <img
-                src="https://raw.githubusercontent.com/harlanc/xiu/master/docs/recall-logo.svg"
-                alt="Recall.ai"
-                className={styles.sponsorLogo}
-              />
-            </div>
-            <div className={styles.sponsorCardBody}>
-              <h3 className={styles.sponsorName}>
+          <div className={styles.sponsorList}>
+            <a
+              href="https://www.recall.ai/product/meeting-recording-api?utm_source=github&utm_medium=sponsorship&utm_campaign=harlanc-xiu"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.sponsorEntry}
+            >
+              <div className={styles.sponsorEntryTop}>
+                <div className={styles.sponsorLogoSurface}>
+                  <img
+                    src="https://raw.githubusercontent.com/harlanc/xiu/master/docs/recall-logo.svg"
+                    alt="Recall.ai"
+                    className={styles.sponsorLogo}
+                  />
+                </div>
+                <span className={styles.sponsorVisit}>
+                  <Translate id="homepage.sponsors.visit">
+                    Visit Recall.ai
+                  </Translate>
+                  <i className={classNames('bi bi-arrow-up-right', styles.capArrow)} />
+                </span>
+              </div>
+              <h3 className={styles.capTitle}>
                 <Translate id="homepage.sponsors.recallTitle">
                   Recall.ai, API for meeting recordings
                 </Translate>
               </h3>
-              <p className={styles.sponsorCardDesc}>
+              <p className={styles.capDesc}>
                 <Translate id="homepage.sponsors.desc">
                   If you are looking for a meeting recording API, consider checking out Recall.ai for recording Zoom, Google Meet, Microsoft Teams, in-person meetings, and more.
                 </Translate>
               </p>
-              <span className={styles.sponsorVisit}>
-                <Translate id="homepage.sponsors.visit">
-                  Visit Recall.ai
-                </Translate>
-                <i className="bi bi-arrow-up-right" />
-              </span>
-            </div>
-          </a>
+            </a>
+          </div>
         </div>
       </div>
     </section>

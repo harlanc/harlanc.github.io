@@ -85,46 +85,11 @@ const footerLinks = [
     ],
   },
   {
-    title: 'Reference',
-    items: [
-      {
-        label: 'YCMDs',
-        href: 'https://www.ycmds.cc',
-        target: '_self',
-      },
-    ],
-  },
-  {
     title: 'Community',
     items: [
       {
         label: 'Discord',
         href: 'https://discord.gg/gS5wBRtpcB',
-        target: '_self',
-      },
-    ],
-  },
-  {
-    title: 'Other Links',
-    items: [
-      {
-        label: 'OnlineCollageMaker',
-        href: 'https://online-collage-maker.com',
-        target: '_self',
-      },
-      {
-        label: 'TempMail365',
-        href: 'https://temp-mail-365.com',
-        target: '_self',
-      },
-      {
-        label: 'QrOnline',
-        href: 'https://qronline.io',
-        target: '_self',
-      },
-      {
-        label: 'MCPStore',
-        href: 'https://mcpstore.site',
         target: '_self',
       },
     ],
@@ -140,7 +105,7 @@ async function siteConfig() {
     organizationName: 'harlanc',
     projectName: 'harlanc.github.io',
     baseUrl: '/',
-    favicon: '/meta/xiu.png',
+    favicon: '/meta/favicon.svg',
     url: 'https://rustxiu.com/',
     i18n: {
       defaultLocale: 'en',
@@ -169,8 +134,10 @@ async function siteConfig() {
         hideOnScroll: false,
         logo: {
           alt: 'XIU Logo',
-          src: 'meta/xiu_logo.svg',
-          srcDark: 'meta/xiu_logo.svg',
+          src: 'meta/xiu_logo_light.svg',
+          srcDark: 'meta/xiu_logo_dark.svg',
+          width: 28,
+          height: 28,
         },
         items: navbarItems,
       },

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-label="XIU Icon">
+  <rect width="64" height="64" rx="14" fill="#0b0e14"/>
+  <g transform="translate(8 8) scale(0.75)">
+    <path d="M10 55h12l7.93-11.4-6-8.62L10 55Z" fill="#ff6b42"/>
+    <path d="M34.07 20.4L42 9h12L40.07 29.02l-6-8.62Z" fill="#ff6b42"/>
+    <path d="M10 9h12l32 46H42L10 9Z" fill="#f8fafc"/>
+  </g>
+</svg>
