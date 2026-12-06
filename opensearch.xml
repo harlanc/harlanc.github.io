@@ -4,7 +4,7 @@
   <ShortName>XIU</ShortName>
   <Description>Search XIU</Description>
   <InputEncoding>UTF-8</InputEncoding>
-  <Image width="16" height="16" type="image/x-icon">https://rustxiu.com/meta/xiu.png</Image>
+  <Image width="16" height="16" type="image/x-icon">https://rustxiu.com/meta/favicon.svg</Image>
   <Url type="text/html" method="get" template="https://rustxiu.com/search?q={searchTerms}"/>
   <Url type="application/opensearchdescription+xml" rel="self" template="https://rustxiu.com/opensearch.xml" />
   <moz:SearchForm>https://rustxiu.com/</moz:SearchForm>

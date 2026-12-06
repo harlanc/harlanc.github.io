@@ -1,56 +1,28 @@
 {
   "short_name": "XIU",
-  "name": "XIU Org",
+  "name": "XIU — Pure Rust Live Media Server",
   "icons": [
     {
-      "src": "/meta/favicon-16x16.png",
-      "type": "image/png",
-      "sizes": "16x16"
+      "src": "/meta/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
     },
     {
-      "src": "/meta/favicon-32x32.png",
-      "type": "image/png",
-      "sizes": "32x32"
-    },
-    {
-      "src": "/meta/favicon-96x96.png",
-      "type": "image/png",
-      "sizes": "96x96"
-    },
-    {
-      "src": "/meta/favicon-144x144.png",
-      "type": "image/png",
-      "sizes": "144x144"
-    },
-    {
-      "src": "/meta/favicon-512x512.png",
+      "src": "/meta/xiu.png",
       "type": "image/png",
       "sizes": "512x512",
       "purpose": "any maskable"
     }
   ],
   "start_url": "/",
-  "background_color": "#0F0F0F",
+  "background_color": "#090b10",
   "display": "standalone",
   "display_override": ["fullscreen", "minimal-ui"],
   "scope": "/",
-  "theme_color": "#0F0F0F",
-  "description": "Build smaller, faster, and more secure desktop applications with a web frontend",
-  "screenshots": [
-    {
-      "src": "/meta/xiu.png",
-      "type": "image/png",
-      "sizes": "1280x640"
-    }
-  ],
-  "categories": ["documentation", "hacktoberfest", "tauri"],
+  "theme_color": "#090b10",
+  "description": "A Pure Rust Live Media Server Powered by a Zero-Copy Microkernel",
+  "categories": ["documentation", "media", "rust"],
   "orientation": "portrait",
   "dir": "ltr",
-  "lang": "en-US",
-  "related_applications": [
-    {
-      "platform": "webapp",
-      "url": "https://tauri.app/meta/manifest.json"
-    }
-  ]
+  "lang": "en-US"
 }
