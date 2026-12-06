@@ -475,57 +475,51 @@ function DeploySection() {
 
 function SponsorStrip() {
   return (
-    <section className={styles.section}>
+    <section id="sponsors" className={styles.section}>
       <div className="container">
-        <div className={styles.sponsorRow}>
-          <div className={styles.sponsorInfo}>
+        <div className={styles.sponsorSection}>
+          <div className={styles.sponsorHeader}>
             <h2 className={styles.sectionHeading}>
-              <Translate id="homepage.sponsors.heading">
-                Supported by sponsors and open source
-              </Translate>
+              <Translate id="homepage.sponsors.heading">Sponsors</Translate>
             </h2>
-            <p className={styles.sectionBody}>
-              <Translate id="homepage.sponsors.desc">
-                Recall.ai provides a single API for recording Zoom, Google Meet, Microsoft Teams, and in-person meetings.
+            <p className={styles.sponsorIntro}>
+              <Translate id="homepage.sponsors.intro">
+                We thank our sponsors for supporting the ongoing development of XIU.
               </Translate>
             </p>
-            <div className={styles.sponsorLinks}>
-              <Link to="/docs/getting-started/quickstart" className={styles.inlineLink}>
-                <Translate id="homepage.links.docs">Documentation</Translate>
-                <i className="bi bi-arrow-right" />
-              </Link>
-              <a
-                href="https://github.com/harlanc/xiu"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.inlineLink}
-              >
-                GitHub
-                <i className="bi bi-arrow-up-right" />
-              </a>
-              <a
-                href="https://discord.gg/gS5wBRtpcB"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.inlineLink}
-              >
-                Discord
-                <i className="bi bi-arrow-up-right" />
-              </a>
-            </div>
           </div>
 
           <a
             href="https://www.recall.ai/product/meeting-recording-api?utm_source=github&utm_medium=sponsorship&utm_campaign=harlanc-xiu"
             target="_blank"
             rel="noopener noreferrer"
-            className={styles.sponsorLogoBox}
+            className={styles.sponsorCard}
           >
-            <img
-              src="https://raw.githubusercontent.com/harlanc/xiu/master/docs/recall-logo.svg"
-              alt="Recall.ai"
-              className={styles.sponsorLogo}
-            />
+            <div className={styles.sponsorLogoWrap}>
+              <img
+                src="https://raw.githubusercontent.com/harlanc/xiu/master/docs/recall-logo.svg"
+                alt="Recall.ai"
+                className={styles.sponsorLogo}
+              />
+            </div>
+            <div className={styles.sponsorCardBody}>
+              <h3 className={styles.sponsorName}>
+                <Translate id="homepage.sponsors.recallTitle">
+                  Recall.ai, API for meeting recordings
+                </Translate>
+              </h3>
+              <p className={styles.sponsorCardDesc}>
+                <Translate id="homepage.sponsors.desc">
+                  If you are looking for a meeting recording API, consider checking out Recall.ai for recording Zoom, Google Meet, Microsoft Teams, in-person meetings, and more.
+                </Translate>
+              </p>
+              <span className={styles.sponsorVisit}>
+                <Translate id="homepage.sponsors.visit">
+                  Visit Recall.ai
+                </Translate>
+                <i className="bi bi-arrow-up-right" />
+              </span>
+            </div>
           </a>
         </div>
       </div>

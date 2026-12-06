@@ -84,13 +84,19 @@
     "message": "本地开发只需单二进制加端口参数，生产环境使用严格校验的 v2 TOML 配置，或直接拉起多平台 Docker 镜像。"
   },
   "homepage.sponsors.heading": {
-    "message": "感谢赞助商与开源社区"
+    "message": "赞助商"
+  },
+  "homepage.sponsors.intro": {
+    "message": "衷心感谢以下赞助商对 XIU 持续开发与维护的支持。"
+  },
+  "homepage.sponsors.recallTitle": {
+    "message": "Recall.ai — 会议录制 API"
   },
   "homepage.sponsors.desc": {
-    "message": "Recall.ai 提供统一的会议录制 API，支持 Zoom、Google Meet、Microsoft Teams 及线下会议场景。"
+    "message": "如果你正在寻找会议录制 API，推荐了解 Recall.ai，一套接口即可录制 Zoom、Google Meet、Microsoft Teams 及线下会议。"
   },
-  "homepage.links.docs": {
-    "message": "阅读文档"
+  "homepage.sponsors.visit": {
+    "message": "访问 Recall.ai"
   },
   "theme.ErrorPageContent.title": {
     "message": "此页面已崩溃。",
