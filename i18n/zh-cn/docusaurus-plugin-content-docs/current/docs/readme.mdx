@@ -1,35 +1,38 @@
 import DocCardList from '@theme/DocCardList'
 import { useCurrentSidebarCategory } from '@docusaurus/theme-common'
 
-# 介绍
+# 文档
 
- Xiu是使用纯Rust开发的直播流媒体框架，目标是让开发者方便、快捷的搭建直播流媒体服务。
+**XIU** 是使用纯 Rust 开发、基于零拷贝微内核（`xiu-core`）的高性能安全直播流媒体服务器。
 
- 它即支持流行的流媒体协议，如RTMP/HTTP-FLV/HLS等，可以开箱即用，也能方便的对其它协议进行扩展，进行按需开发。
+开箱即用支持 **RTMP / Enhanced RTMP (v1/v2)**、**RTSP**、**WebRTC (WHIP/WHEP)**、**SRT**、**HTTP-FLV** 与 **HLS / CMAF fMP4 / LL-HLS**，支持任意输入与输出协议之间的无缝互通。
 
- 目前支持的功能包括：
+## 功能特性
 
-- [x] 支持多平台（Linux/Mac/Windows）
-- [x] 支持RTMP
-  - [x] 支持发布和订阅H264/AAC 直播流；
-  - [x] 支持秒开（Gop cache）；
-  - [x] 支持转换到HLS/HTTP-FLV协议； 
-  - [x] 支持部署集群；
-- [x] 支持RTSP
-   - [x] 支持通过TCP（Interleaved）和UDP发布或订阅H.265/H.264/AAC流；
-   - [x] 支持转换到RTMP/HLS/HTTP-FLV协议；
-- [x] 支持WebRTC（Whip/Whep）
-   - [x] 支持使用Whip发布rtc流；
-   - [x] 支持使用Whep订阅rtc流；
-   - [x] 支持转换到RTMP/HLS/HTTP-FLV协议；
-- [x] 支持订阅HLS/HTTPFLV直播流
-- [x] 支持命令行或者配置文件配置服务
-- [x] 支持HTTP API/notify
-    - [x] 支持查询流信息；
-    - [x] 支持流事件通知；
-- [x] 支持token鉴权
-- [x] 支持把直播流录制成HLS协议(m3u8+ts)文件
-
-接下来对功能进行一一介绍。
+- [x] **多平台支持**：Linux、macOS、Windows。
+- [x] **零拷贝微内核（`xiu-core`）**：无锁 `GopRingBuffer` 秒开 GOP 缓存，统一 `StreamKey`（`<app>/<stream>`）路由。
+- [x] **RTMP 与 Enhanced RTMP（v1/v2）**：
+  - 支持发布与订阅 H.264（`avc1`）、H.265（`hvc1` 及传统 `CodecID=12`）、AV1（`av01`）、AAC（`mp4a`）与零转码 Opus（`Opus`）直播流。
+  - 支持连接级 FourCC / `FourCcInfoMap` / `capsEx` 能力协商（对传统客户端自动回退 `0x1C`）、`ModEx` 纳秒时间戳偏移、`Multitrack` 默认主轨解析、HDR `colorInfo` 元数据透传与停机 `ReconnectRequest` 优雅重连通知。
+  - 支持集群静态转推与回源（自动协商 Enhanced RTMP 能力）。
+- [x] **RTSP**：
+  - 支持通过 TCP（Interleaved）和 UDP 发布或订阅 H.265 / H.264 / AAC / Opus 流。
+  - 支持通过 RESTful API 动态管理远程 RTSP 拉流任务。
+- [x] **WebRTC（WHIP / WHEP）**：
+  - 支持通过 WHIP / WHEP 发布与订阅 H.264、H.265、AV1（AOM AV1 RTP v1.0）视频及 Opus / G.711 音频。
+  - 支持按需音频转码（Opus ↔ AAC）及与 RTMP / RTSP / SRT / HTTP-FLV / HLS 无缝互通。
+- [x] **SRT（纯安全 Rust Live SRT）**：
+  - 纯安全 Rust 实现，零 C/C++ 依赖，支持基于 MPEG-TS 与 StreamID 路由（`#!::r=<app>/<stream>,m=publish|request`）的推流与拉流。
+  - 支持 Passphrase AES-128 / 192 / 256 加密（`pbkeylen`：16 / 24 / 32）与可配置延迟。
+- [x] **HTTP-FLV 与 Enhanced FLV**：
+  - 默认输出标准 Enhanced FLV（`hvc1`、`av01`），支持全局 `legacy_hevc` 配置及单请求 `?hevc=legacy|enhanced`、`?audio=opus` 零转码直通参数。
+- [x] **HLS / CMAF fMP4 / LL-HLS**：
+  - 支持传统 `mpegts`、CMAF `fmp4` 与低延迟 `low_latency`（LL-HLS，支持 H.264 / H.265 `hvc1` / AV1 `av01`、阻塞列表重载、`#EXT-X-PRELOAD-HINT`、Delta 更新及原生 HTTPS + HTTP/2）。
+  - 支持 `on_demand` 按需切片（空闲自动回收）与 `eager_record` 立即录制模式，以及 S3 兼容对象存储自动上传。
+- [x] **运维与安全**：
+  - 支持命令行或严格校验的 v2 TOML 配置文件（启动 Fail-Fast）。
+  - 支持 RESTful HTTP 管理 API（Bearer 鉴权）与 Prometheus `/metrics` 指标导出。
+  - 支持 Webhooks：同步 `on_publish` 准入控制 + 异步 `on_unpublish` / `on_play` / `on_stop` / `on_hls` 通知。
+  - 支持 Token 鉴权（Simple / MD5 / 推拉分离密码 `push_password`）。
 
 <DocCardList items={useCurrentSidebarCategory().items} />

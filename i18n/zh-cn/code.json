@@ -1,135 +1,96 @@
 {
-  "Simple": {
-    "message": "简单"
+  "homepage.meta.title": {
+    "message": "纯 Rust 高性能直播流媒体服务器"
   },
-  "The code is simple, the architecture is clear, easy to understand, easy to expand, and friendly to developers, even beginners.": {
-    "message": "代码简单，架构清晰、易懂、易扩展，对开发者、甚至初学者友好。"
+  "homepage.meta.description": {
+    "message": "XIU 是基于零拷贝微内核的纯 Rust 直播流媒体服务器，支持 Enhanced RTMP、RTSP、WebRTC (WHIP/WHEP)、SRT、HTTP-FLV 与 LL-HLS。"
   },
-  "Learn More": {
-    "message": "了解更多"
+  "homepage.hero.title": {
+    "message": "一路直播流，全协议即时分发。"
   },
-  "Security": {
-    "message": "安全"
+  "homepage.hero.subtitle": {
+    "message": "纯 Rust 零拷贝微内核直播流媒体服务器，开箱支持 Enhanced RTMP、RTSP、WebRTC、SRT、HTTP-FLV 与 LL-HLS。"
   },
-  "The project is written in the RUST programming language, whose features make the system more stable, robust, and easier to maintain.": {
-    "message": "整个项目使用RUST语言编写，语言本身的特性使得系统运行更加稳定、健壮、易于维护。"
-  },
-  "Convenient": {
-    "message": "便捷"
-  },
-  "Supporting both command line and configuration file deployment methods for convenience; supporting out-of-the-box RTMP/HLS/HTTP-FLV/RTSP/WHIP/WHEP and other media protocols.": {
-    "message": "支持命令行、配置文件两种部署方式，方便便捷；支持RTMP/HLS/HTTP-FLV/RTSP/WHIP/WHEP等媒体协议，开箱即用。"
-  },
-  "Efficient": {
-    "message": "高效"
-  },
-  "The service is built on the powerful asynchronous library Tokio, providing support for high concurrency.": {
-    "message": " 服务构建于强大的多线程协程库Tokio之上，支持高并发。"
-  },
-  "Cross Platform": {
-    "message": "跨平台"
-  },
-  "Bundle binaries for all major desktop platforms (mobile coming soon).": {
-    "message": "构建支持所有主流桌面平台（移动端即将推出）的二进制打包文件。"
-  },
-  "Built on Rust": {
-    "message": "基于 Rust 开发"
-  },
-  "With performance and security at the center, Rust is the language for the next generation of apps.": {
-    "message": "性能及安全至上的 Rust 是次时代应用开发首选。"
-  },
-  "Desktop Bundler": {
-    "message": "桌面打包器"
-  },
-  "Bundle for all major desktops from native systems": {
-    "message": "为主流操作系统提供原生软件包"
-  },
-  "Self Updater": {
-    "message": "自动更新"
-  },
-  "Core Plugin System": {
-    "message": "插件系统"
-  },
-  "Scoped Filesystem": {
-    "message": "受限的文件系统"
-  },
-  "Improved security of file interactions": {
-    "message": "提高操作文件的安全性"
-  },
-  "App Tray": {
-    "message": "应用托盘"
-  },
-  "Cross-platform desktop icon tray": {
-    "message": "支持多平台显示的托盘图标"
-  },
-  "GitHub Action": {
-    "message": "GitHub Action"
-  },
-  "Native Notifications": {
-    "message": "原生系统通知"
-  },
-  "Cross-platform notifications using polyfilled web API": {
-    "message": "使用 Polyfill Web API 来调用原生系统通知"
-  },
-  "Sidecar": {
-    "message": "边车"
-  },
-  "Integrate and instrument other binaries": {
-    "message": "集成和插入其他二进制文件"
-  },
-  "App Storage": {
-    "message": "应用存储"
-  },
-  "Use a canonical location to store user data": {
-    "message": "使用规范位置存储用户数据"
-  },
-  "Mobile Bundler": {
-    "message": "为移动设备打包"
-  },
-  "Bundle to all major mobile device operating systems": {
-    "message": "打包支持所有主流移动设备操作系统"
-  },
-  "Cross Compiler": {
-    "message": "交叉编译器"
-  },
-  "Generate bundled binaries from select operating system environments": {
-    "message": "选择目标操作系统环境来生成打包后的二进制文件"
-  },
-  "Other Bindings": {
-    "message": "其他绑定"
-  },
-  "Go, Nim, Python, C++ and other bindings are possible with the stable API": {
-    "message": "基于稳定的 API，实现与 Go、Nim、Python、C++ 和其他语言的绑定"
-  },
-  "One-Time Commands": {
-    "message": "单发指令"
-  },
-  "Run a command that is no longer available after first run": {
-    "message": "运行一个只能执行一次的指令"
-  },
-  "Alternative Renderers": {
-    "message": "替代渲染器"
-  },
-  "Candidate presentation for Webview alternatives, including GL windowing": {
-    "message": "WebView 的备选呈现方案，如 GL windowing"
-  },
-  "Channel API": {
-    "message": "频道 API"
-  },
-  "Send messages through a channel": {
-    "message": "通过频道发送消息"
-  },
-  "Announcing the release of": {
-    "message": "宣布发布"
-  },
-  "Building a Stable, Secure, and Efficient Live Streaming Media Service": {
-    "message": "构建稳定、安全、高效的直播流媒体服务"
-  },
-  "XIU is a simple, secure, convenient and efficient pure RUST live media framework.": {
-    "message": "XIU是一个简单、安全、便捷、高效的纯RUST直播媒体框架"
-  },
-  "Quick Start": {
+  "homepage.hero.quickstart": {
     "message": "快速开始"
+  },
+  "homepage.workbench.streamKey": {
+    "message": "流标识"
+  },
+  "homepage.workbench.hubDesc": {
+    "message": "零拷贝 GopRingBuffer 秒开关键帧缓存，按需 Opus / AAC 音频桥接"
+  },
+  "homepage.workbench.push": {
+    "message": "推流"
+  },
+  "homepage.workbench.play": {
+    "message": "播放"
+  },
+  "homepage.copy.copy": {
+    "message": "复制"
+  },
+  "homepage.copy.copied": {
+    "message": "已复制"
+  },
+  "homepage.cap.heading": {
+    "message": "为低延迟与高并发而生"
+  },
+  "homepage.cap.summary": {
+    "message": "纯 Rust 内存安全实现，严格 Fail-Fast 配置校验与同步端口预绑定，在高并发扇出下保持可预测的内存边界。"
+  },
+  "homepage.cap.migration": {
+    "message": "查看 v1 到 v2 迁移指南"
+  },
+  "homepage.cap.microkernel.title": {
+    "message": "零拷贝微内核，新观众接入即秒开"
+  },
+  "homepage.cap.microkernel.desc": {
+    "message": "基于 Tokio 异步运行时与无锁 GopRingBuffer，新订阅者直接从关键帧起播，全链路无冗余内存拷贝。"
+  },
+  "homepage.cap.ertmp.title": {
+    "message": "Enhanced RTMP v1/v2，原生支持 AV1、HEVC 与 Opus"
+  },
+  "homepage.cap.ertmp.desc": {
+    "message": "连接级 FourCC 能力协商（旧客户端自动回退 0x1C），支持 ModEx 纳秒时间戳、HDR colorInfo 与优雅重连通知。"
+  },
+  "homepage.cap.srt.title": {
+    "message": "纯安全 Rust Live SRT 与 AES 加密"
+  },
+  "homepage.cap.srt.desc": {
+    "message": "零 C/C++ FFI 依赖，完整支持 Live ARQ 丢包重传、StreamID 路由、可配置延迟与 AES-128/192/256 加密。"
+  },
+  "homepage.cap.llhls.title": {
+    "message": "低延迟 LL-HLS 与 CMAF fMP4，内置原生 HTTP/2"
+  },
+  "homepage.cap.llhls.desc": {
+    "message": "自由切换传统 MPEG-TS、CMAF fMP4 与 LL-HLS，支持阻塞列表重载、预加载提示、Delta 更新与内置 rustls HTTPS。"
+  },
+  "homepage.cap.webrtc.title": {
+    "message": "标准 WHIP / WHEP 亚秒级 WebRTC 直播"
+  },
+  "homepage.cap.webrtc.desc": {
+    "message": "浏览器与 OBS 直推直播 H.264、H.265、AV1（AOM RTP v1.0）与 Opus，自动按需完成 Opus 与 AAC 音频桥接。"
+  },
+  "homepage.cap.ops.title": {
+    "message": "面向生产环境的可观测性与准入控制"
+  },
+  "homepage.cap.ops.desc": {
+    "message": "内置 Bearer 鉴权 REST API、Prometheus /metrics、同步 on_publish 准入 Webhook、Token 鉴权、HLS 录制与 S3 上传。"
+  },
+  "homepage.deploy.heading": {
+    "message": "契合你的生产部署方式"
+  },
+  "homepage.deploy.desc": {
+    "message": "本地开发只需单二进制加端口参数，生产环境使用严格校验的 v2 TOML 配置，或直接拉起多平台 Docker 镜像。"
+  },
+  "homepage.sponsors.heading": {
+    "message": "感谢赞助商与开源社区"
+  },
+  "homepage.sponsors.desc": {
+    "message": "Recall.ai 提供统一的会议录制 API，支持 Zoom、Google Meet、Microsoft Teams 及线下会议场景。"
+  },
+  "homepage.links.docs": {
+    "message": "阅读文档"
   },
   "theme.ErrorPageContent.title": {
     "message": "此页面已崩溃。",

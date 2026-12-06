@@ -2,463 +2,212 @@
 sidebar_position: 1
 ---
 
-import Command from '@theme/Command'
+# HTTP Management API & Prometheus Metrics
 
-# HTTP API
+XIU provides a non-blocking RESTful management HTTP API and a built-in **Prometheus `/metrics`** exporter.
 
-You can configure the service port in the configuration file: [config service port](../configurations/config-file#http-api)
+Configure `[api]` in your `config.toml` (see [Configuration File](../configurations/config-file.md#api)) or pass `-a 8000` via CLI.
 
-## Query Stream Information
-
-Xiu has done some statistical work on the audio and video information of the stream, such as video resolution, bit rate, frame rate, etc., audio bit rate, sample rate, etc. (currently only supports the RTMP/HTTP-FLV protocol). You can use the following interface for querying
-
-### Query the whole stream information
-
-```shell
-curl http://localhost:8000/api/query_whole_streams
+```toml
+[api]
+enabled = true
+bind = "127.0.0.1"
+port = 8000
+token = "replace-with-strong-bearer-token"
 ```
 
-The query result：
+## Authentication
+
+When `[api].token` is configured, **every endpoint** requires a Bearer token (verified in constant time):
+
+```shell
+curl -H "Authorization: Bearer replace-with-strong-bearer-token" \
+  http://127.0.0.1:8000/api/streams
+```
+
+Unauthorized requests return `401 Unauthorized` with `WWW-Authenticate: Bearer`.
+
+---
+
+## Endpoints
+
+### Health Check
+
+```shell
+curl http://127.0.0.1:8000/healthz
+```
+
+Response (`200 OK`):
+
+```json
+{ "status": "ok" }
+```
+
+---
+
+### List Active Streams
+
+Query all active streams along with aggregate hub stats. Supports optional `?top=N` (sorted by subscriber count & ingress bytes) and `?app=<app>` filters.
+
+```shell
+curl "http://127.0.0.1:8000/api/streams?top=10&app=live"
+```
+
+Response (`200 OK`):
 
 ```json
 {
-    "error_code": 0,
-    "desp": "succ",
-    "data": [
-        {
-            "publisher": {
-                "id": "17105457865882",
-                "start_time": "2024-03-16T07:36:26.337103+08:00",
-                "identifier": {
-                    "rtmp": {
-                        "app_name": "live",
-                        "stream_name": "source1"
-                    }
-                },
-                "remote_address": "127.0.0.1:55687",
-                "audio": {
-                    "bitrate(kbits/s)": 128,
-                    "channels": 2,
-                    "profile": "LC",
-                    "samplerate": 44100,
-                    "sound_format": "AAC"
-                },
-                "video": {
-                    "bitrate(kbits/s)": 1802,
-                    "codec": "H264",
-                    "frame_rate": 20,
-                    "gop": 60,
-                    "height": 1280,
-                    "level": "3.0",
-                    "profile": "Main",
-                    "width": 720
-                },
-                "recv_bitrate(kbits/s)": 1802
-            },
-            "subscriber_count": 0,
-            "subscribers": {
-
-            },
-            "total_recv_bytes": 22674195,
-            "total_send_bytes": 0
-        },
-        {
-            //publisher information
-            "publisher": {
-                //uuid
-                "id": "17105458011883",
-                //start time of pushing stream
-                "start_time": "2024-03-16T07:36:41.109177+08:00",
-                //stream identifier information
-                "identifier": {
-                    "rtmp": {
-                        "app_name": "live",
-                        "stream_name": "source"
-                    }
-                },
-                //client ip and port
-                "remote_address": "127.0.0.1:55764",
-                //audio information of stream
-                "audio": {
-                    "bitrate(kbits/s)": 128,
-                    "channels": 2,
-                    "profile": "LC",
-                    "samplerate": 44100,
-                    "sound_format": "AAC"
-                },
-                //video information of stream
-                "video": {
-                    "bitrate(kbits/s)": 1814,
-                    "codec": "H264",
-                    "frame_rate": 20,
-                    "gop": 60,
-                    "height": 1280,
-                    "level": "3.0",
-                    "profile": "Main",
-                    "width": 720
-                },
-                "recv_bitrate(kbits/s)": 1814
-            },
-            "subscriber_count": 2,
-            "subscribers": {
-                "17105458497472": {
-                    //subscriber's uuid
-                    "id": "17105458497472",
-                    //client ip and port
-                    "remote_address": "127.0.0.1:56450",
-                    "send_bitrate(kbits/s)": 1943,
-                    //start time of pulling stream
-                    "start_time": "2024-03-16T07:37:29.034025+08:00",
-                    "sub_type": "PlayerRtmp",
-                    //Total data transmission amount from the start of pulling the stream to the queried time point
-                    "total_send_bytes(kbits/s)": 6616470
-                },
-                "17105458720121": {
-                    "id": "17105458720121",
-                    "remote_address": "127.0.0.1:56583",
-                    "send_bitrate(kbits/s)": 2362,
-                    "start_time": "2024-03-16T07:37:52.999917+08:00",
-                    "sub_type": "PlayerHttpFlv",
-                    "total_send_bytes(kbits/s)": 1524128
-                }
-            },
-            //Total amount of data received from the start of streaming to the current query time
-            "total_recv_bytes": 18823366,
-            //Total amount of data sent to all subscribers from the start of streaming to the current query time
-            "total_send_bytes": 8762803
-        }
-    ]
+  "stats": {
+    "active_streams": 1,
+    "active_subscribers": 3,
+    "publishes_total": 4,
+    "kicks_total": 0
+  },
+  "streams": [
+    {
+      "app": "live",
+      "stream": "test",
+      "generation": 1,
+      "source_protocol": "rtmp",
+      "uptime_ms": 42180,
+      "readers": 3,
+      "in_bytes": 12451840,
+      "in_frames": 2530,
+      "out_bytes": 37355520,
+      "out_frames": 7590,
+      "video": {
+        "codec": "h264",
+        "width": 1280,
+        "height": 720
+      },
+      "audio": {
+        "codec": "aac",
+        "sample_rate": 48000,
+        "channels": 2
+      },
+      "aac_bridge_active": false,
+      "opus_bridge_active": true
+    }
+  ]
 }
 ```
 
-Query topN streams by stream's subscriber count：
+---
 
+### Get Single Stream
 
 ```shell
-http://localhost:8000/api/query_whole_streams?top=1
+curl http://127.0.0.1:8000/api/streams/live/test
 ```
+
+Returns `200 OK` with a single `StreamSnapshot` object, or `404 Not Found` if the stream is not active.
+
+---
+
+### Kick Active Stream
+
+Disconnects the publisher and closes the stream's ring buffer, triggering an `on_unpublish` webhook with `"detail": "kicked"`.
+
+```shell
+curl -X DELETE http://127.0.0.1:8000/api/streams/live/test
+```
+
+Response (`200 OK`):
 
 ```json
 {
-    "error_code": 0,
-    "desp": "succ",
-    "data": [
-        {
-            "publisher": {
-                "audio": {
-                    "bitrate(kbits/s)": 128,
-                    "channels": 2,
-                    "profile": "LC",
-                    "samplerate": 44100,
-                    "sound_format": "AAC"
-                },
-                "id": "17105458011883",
-                "identifier": {
-                    "rtmp": {
-                        "app_name": "live",
-                        "stream_name": "source"
-                    }
-                },
-                "recv_bitrate(kbits/s)": 1948,
-                "remote_address": "127.0.0.1:55764",
-                "start_time": "2024-03-16T07:36:41.109177+08:00",
-                "video": {
-                    "bitrate(kbits/s)": 1948,
-                    "codec": "H264",
-                    "frame_rate": 20,
-                    "gop": 60,
-                    "height": 1280,
-                    "level": "3.0",
-                    "profile": "Main",
-                    "width": 720
-                }
-            },
-            "subscriber_count": 2,
-            "subscribers": {
-                "17105458497472": {
-                    "id": "17105458497472",
-                    "remote_address": "127.0.0.1:56450",
-                    "send_bitrate(kbits/s)": 2076,
-                    "start_time": "2024-03-16T07:37:29.034025+08:00",
-                    "sub_type": "PlayerRtmp",
-                    "total_send_bytes(kbits/s)": 74392348
-                },
-                "17105458720121": {
-                    "id": "17105458720121",
-                    "remote_address": "127.0.0.1:56583",
-                    "send_bitrate(kbits/s)": 2076,
-                    "start_time": "2024-03-16T07:37:52.999917+08:00",
-                    "sub_type": "PlayerHttpFlv",
-                    "total_send_bytes(kbits/s)": 69300006
-                }
-            },
-            "total_recv_bytes": 91712283,
-            "total_send_bytes": 154540637
-        }
-    ]
+  "kicked": true,
+  "app": "live",
+  "stream": "test"
 }
 ```
 
-### Query specific stream
+---
 
-Two parameters are supported: identifer and uuid. Identifier is a required field, while UUID is optional.
+### RTSP Pull Relays
 
-If only the identifier is specified, all information about this stream will be returned:
+#### List Active RTSP Pull Relays
 
 ```shell
-curl -X POST -H "Content-Type: application/json" -d '{
-     "identifier": {
-                "rtmp": {
-                    "app_name": "live",
-                    "stream_name": "source"
-                }
-            }
-}' http://localhost:8000/api/query_stream
+curl http://127.0.0.1:8000/api/relays/rtsp-pull
 ```
 
+Response (`200 OK` — embedded `user:password@` credentials and `?query` tokens in `server_address` are automatically redacted):
 
 ```json
 {
-    "error_code": 0,
-    "desp": "succ",
-    "data": [
-        {
-            "publisher": {
-                "audio": {
-                    "bitrate(kbits/s)": 128,
-                    "channels": 2,
-                    "profile": "LC",
-                    "samplerate": 44100,
-                    "sound_format": "AAC"
-                },
-                "id": "17105458011883",
-                "identifier": {
-                    "rtmp": {
-                        "app_name": "live",
-                        "stream_name": "source"
-                    }
-                },
-                "recv_bitrate(kbits/s)": 1948,
-                "remote_address": "127.0.0.1:55764",
-                "start_time": "2024-03-16T07:36:41.109177+08:00",
-                "video": {
-                    "bitrate(kbits/s)": 1948,
-                    "codec": "H264",
-                    "frame_rate": 20,
-                    "gop": 60,
-                    "height": 1280,
-                    "level": "3.0",
-                    "profile": "Main",
-                    "width": 720
-                }
-            },
-            "subscriber_count": 2,
-            "subscribers": {
-                "17105458497472": {
-                    "id": "17105458497472",
-                    "remote_address": "127.0.0.1:56450",
-                    "send_bitrate(kbits/s)": 2076,
-                    "start_time": "2024-03-16T07:37:29.034025+08:00",
-                    "sub_type": "PlayerRtmp",
-                    "total_send_bytes(kbits/s)": 74392348
-                },
-                "17105458720121": {
-                    "id": "17105458720121",
-                    "remote_address": "127.0.0.1:56583",
-                    "send_bitrate(kbits/s)": 2076,
-                    "start_time": "2024-03-16T07:37:52.999917+08:00",
-                    "sub_type": "PlayerHttpFlv",
-                    "total_send_bytes(kbits/s)": 69300006
-                }
-            },
-            "total_recv_bytes": 91712283,
-            "total_send_bytes": 154540637
-        }
-    ]
+  "relays": [
+    {
+      "id": "cam-01",
+      "app": "live",
+      "stream": "camera1",
+      "server_address": "192.168.1.50:554"
+    }
+  ]
 }
 ```
 
-If both the identifier and the subscriber's UUID are specified, only the information of the specified subscriber will be retained, and the information of other subscribers will be filtered out:
+#### Start an RTSP Pull Relay
 
 ```shell
-curl -X POST -H "Content-Type: application/json" -d '{
-     "identifier": {
-                "rtmp": {
-                    "app_name": "live",
-                    "stream_name": "source"
-                }
-            },
-     "uuid": "17105458497472"
-}' http://localhost:8000/api/query_stream
+curl -X POST http://127.0.0.1:8000/api/relays/rtsp-pull \
+  -H "Content-Type: application/json" \
+  -d '{
+    "id": "cam-01",
+    "app": "live",
+    "stream": "camera1",
+    "server_address": "192.168.1.50:554"
+  }'
 ```
+
+Response (`201 Created`):
 
 ```json
 {
-    "error_code": 0,
-    "desp": "succ",
-    "data": [
-        {
-            "publisher": {
-                "audio": {
-                    "bitrate(kbits/s)": 127,
-                    "channels": 2,
-                    "profile": "LC",
-                    "samplerate": 44100,
-                    "sound_format": "AAC"
-                },
-                "id": "17105458011883",
-                "identifier": {
-                    "rtmp": {
-                        "app_name": "live",
-                        "stream_name": "source"
-                    }
-                },
-                "recv_bitrate(kbits/s)": 1782,
-                "remote_address": "127.0.0.1:55764",
-                "start_time": "2024-03-16T07:36:41.109177+08:00",
-                "video": {
-                    "bitrate(kbits/s)": 1782,
-                    "codec": "H264",
-                    "frame_rate": 20,
-                    "gop": 60,
-                    "height": 1280,
-                    "level": "3.0",
-                    "profile": "Main",
-                    "width": 720
-                }
-            },
-            "subscriber_count": 2,
-            "subscribers": {
-                "17105458497472": {
-                    "id": "17105458497472",
-                    "remote_address": "127.0.0.1:56450",
-                    "send_bitrate(kbits/s)": 1910,
-                    "start_time": "2024-03-16T07:37:29.034025+08:00",
-                    "sub_type": "PlayerRtmp",
-                    "total_send_bytes(kbits/s)": 219407398
-                }
-            },
-            "total_recv_bytes": 247625063,
-            "total_send_bytes": 466366197
-        }
-    ]
+  "id": "cam-01",
+  "app": "live",
+  "stream": "camera1",
+  "status": "started"
 }
 ```
 
-If both the identifier and the publisher's UUID are specified, all subscribers' information will be filtered out:
+Returns `409 Conflict` if a relay with the same `id` is already running.
+
+#### Stop an RTSP Pull Relay
 
 ```shell
-curl -X POST -H "Content-Type: application/json" -d '{
-     "identifier": {
-                "rtmp": {
-                    "app_name": "live",
-                    "stream_name": "source"
-                }
-            },
-     "uuid": "17105458011883"
-}' http://localhost:8000/api/query_stream
+curl -X DELETE http://127.0.0.1:8000/api/relays/rtsp-pull/cam-01
 ```
+
+Response (`200 OK`):
 
 ```json
 {
-    "error_code": 0,
-    "desp": "succ",
-    "data": [
-        {
-            "publisher": {
-                "audio": {
-                    "bitrate(kbits/s)": 128,
-                    "channels": 2,
-                    "profile": "LC",
-                    "samplerate": 44100,
-                    "sound_format": "AAC"
-                },
-                "id": "17105458011883",
-                "identifier": {
-                    "rtmp": {
-                        "app_name": "live",
-                        "stream_name": "source"
-                    }
-                },
-                "recv_bitrate(kbits/s)": 1835,
-                "remote_address": "127.0.0.1:55764",
-                "start_time": "2024-03-16T07:36:41.109177+08:00",
-                "video": {
-                    "bitrate(kbits/s)": 1835,
-                    "codec": "H264",
-                    "frame_rate": 20,
-                    "gop": 60,
-                    "height": 1280,
-                    "level": "3.0",
-                    "profile": "Main",
-                    "width": 720
-                }
-            },
-            "subscriber_count": 2,
-            "subscribers": {
-
-            },
-            "total_recv_bytes": 311877631,
-            "total_send_bytes": 594871333
-        }
-    ]
+  "stopped": true,
+  "id": "cam-01"
 }
 ```
 
+---
 
-## Kickoff Client
+## Prometheus Metrics (`GET /metrics`)
 
-The business users can kickoff illegal push/pull clients using the following interface:
-
-
-```shell
-curl -X POST -H "Content-Type: application/json" -d '{"id": "17079922471661"}' http://localhost:8000/kick_off_client
-```
-
-## Pull the RTSP stream from remote to xiu
-
-### Start the Job
-
-xiu can pull the RTSP stream from a remote RTSP server to the local machine, and then publish it for viewers to watch, or remux it into RTMP/HTTP-FLV/HLS.
+XIU exposes Prometheus text exposition metrics (`text/plain; version=0.0.4`):
 
 ```shell
-curl -X POST -H "Content-Type: application/json" -d '{
-     "id" : "123",
-     "identifier": {
-                "rtsp": {
-                   "stream_path": "live/test"
-                }
-            },
-      "server_address":"localhost:5544",
-      "relay_type":"Pull"
-}' http://localhost:8000/api/start_relay_stream
+curl http://127.0.0.1:8000/metrics
 ```
 
-- id: The ID is the task ID and must be unique, as this ID will be used to stop the task.
-- identifier: The stream identifier.
-- server_address: The address from which to pull the RTSP stream. For example, if the RTSP URL is rtsp://localhost:5544/live/test, then server_address is localhost:5544 and the stream_path in the identifier is live/test.
-- relay_type: Since this is pulling an RTSP stream, it should be set to "Pull".
-
-And the return value:
-
-```shell
-{"error_code":0,"desp":"succ","data":null}
-```
-### Stop the Job
-
-```shell
-curl -X POST -H "Content-Type: application/json" -d '{
-     "id" : "123",
-     "relay_type":"Pull"
-}' http://localhost:8000/api/stop_relay_stream
-```
-
-And the return value:
-
-```shell
-{"error_code":0,"desp":"succ","data":null}
-```
-
-
-
-
+| Metric | Type | Labels | Description |
+| :--- | :--- | :--- | :--- |
+| `xiu_active_streams` | gauge | — | Number of currently published streams |
+| `xiu_active_subscribers` | gauge | — | Total active subscribers across all streams |
+| `xiu_publishes_total` | counter | — | Total streams published since startup |
+| `xiu_kicks_total` | counter | — | Total streams kicked via API |
+| `xiu_rtsp_pull_relays_active` | gauge | — | Active RTSP pull relay workers |
+| `xiu_stream_in_bytes_total` | counter | `app`, `stream`, `protocol` | Ingress media bytes per stream |
+| `xiu_stream_in_frames_total` | counter | `app`, `stream`, `protocol` | Ingress media frames per stream |
+| `xiu_stream_out_bytes_total` | counter | `app`, `stream`, `protocol` | Egress media bytes per stream |
+| `xiu_stream_out_frames_total` | counter | `app`, `stream`, `protocol` | Egress media frames per stream |
+| `xiu_stream_subscribers` | gauge | `app`, `stream`, `protocol` | Active subscribers per stream |
+| `xiu_stream_uptime_seconds` | gauge | `app`, `stream`, `protocol` | Stream uptime in seconds |

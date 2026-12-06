@@ -2,70 +2,75 @@
 sidebar_position: 1
 ---
 
-import Command from '@theme/Command'
+# Authentication
 
-# Introduction for Authentication Algorithms
+XIU supports **Simple Password**, **MD5 Token**, and **Webhook Admission Control** authentication across all protocols (`rtmp`, `rtsp`, `webrtc`, `srt`, `httpflv`, `hls`).
 
-Xiu has provided some Authentication algorithms, including Simple Authentication, MD5 Authentication, and User-defined Authentication. Refer to the [configuration](../configurations/config-file#authentication) .
+Shared secrets are defined under `[auth]`, while each protocol enables push/pull checks independently under `[<protocol>.auth]`.
 
 ## Simple Authentication
 
-After configuring the password, use it as a token in the push/pull stream address, for example:
+Configure `[auth]` in `config.toml`:
 
 ```toml
-[authsecret]
-# used for simple authentication
-password = "thisisthepassword"
+[auth]
+password = "pull-or-default-password"
+push_password = "optional-separate-push-password"  # Optional: if omitted, falls back to `password`
+
+[rtmp.auth]
+push_enabled = true
+pull_enabled = true
+algorithm = "simple"
 ```
 
+Pass the password via `?token=...` query parameter (or `Authorization: Bearer <token>` header for HTTP-based protocols such as WHIP/WHEP):
 
-The authenticated push/pull stream address is:
-
-    rtmp://127.0.0.1:1935/live/test?token=thisisthepassword
-    rtsp://127.0.0.1:5544/live/test?token=thisisthepassword
-    http://127.0.0.1:8080/live/test.flv?token=thisisthepassword
-    http://127.0.0.1:8081/live/test/test.m3u8?token=thisisthepassword
-    http://127.0.0.1:8900/whip?app=live&stream=test&token=thisisthepassword
-    http://127.0.0.1:8900/whep?app=live&stream=test&token=thisisthepassword
-
-
+```text
+rtmp://127.0.0.1:1935/live/test?token=optional-separate-push-password
+rtsp://127.0.0.1:5544/live/test?token=pull-or-default-password
+http://127.0.0.1:8080/live/test.flv?token=pull-or-default-password
+http://127.0.0.1:8081/live/test/test.m3u8?token=pull-or-default-password
+http://127.0.0.1:8900/whip?app=live&stream=test&token=optional-separate-push-password
+http://127.0.0.1:8900/whep?app=live&stream=test&token=pull-or-default-password
+```
 
 ## MD5 Authentication
 
-Firstly, configure the key:
+Configure `[auth].key` and set `algorithm = "md5"` on the desired protocol:
 
 ```toml
-[authsecret]
-# used for md5 authentication.  
+[auth]
 key = "md5string"
+
+[rtmp.auth]
+push_enabled = true
+pull_enabled = true
+algorithm = "md5"
 ```
 
-the authentication algorithms is as follows:
-    
-    token={md5({key}{stream_name})}
+The token is computed as:
 
-The push stream is as follows：
+```text
+token = md5("{key}{stream_name}")
+```
 
-    rtmp://127.0.0.1:1935/live/test
+For example, with `key = "md5string"` and `stream_name = "test"`:
 
-the stream_name is test，the computed authentication string is：
+```text
+md5("md5stringtest") = 7c90e1d36795f97972e45f5032c19b4a
+```
 
-    md5("testmd5string") = 3af79b11816b118e497810c9fb69ee65
+Authenticated URL:
 
-The authenticated push stream address is:
+```text
+rtmp://127.0.0.1:1935/live/test?token=7c90e1d36795f97972e45f5032c19b4a
+```
 
-    rtmp://127.0.0.1:1935/live/test?token=3af79b11816b118e497810c9fb69ee65
+## Dynamic / Custom Authentication (Webhooks + API)
 
+For dynamic JWT, database, or per-user authorization:
 
-:::note
+1. Configure `[webhooks].on_publish` — XIU performs a **synchronous** HTTP POST before accepting any publish stream. Returning a non-`2xx` status code immediately denies the publisher.
+2. To revoke an active stream later, call `DELETE /api/streams/{app}/{stream}` on the [Management HTTP API](../httpapi/http-api.md#kick-active-stream).
 
-Online MD5 Calculation Tool：[https://www.md5hashgenerator.com/](https://www.md5hashgenerator.com/)
-:::
-
-## User-defined Authentication
-
-Users can use the httpnotify+kickoff client method for authentication, which means informing the business side of the push/pull stream events. The business side extracts the token and relevant parameters for verifying the push/pull stream address. If the verification fails, the kickoff client is called to kick out the push/pull stream party."
-
-About HTTP-Notify refer to [http-notify](../httpcallback/http-callback).
-
-About Kickoff client refer to [http-api](../httpapi/http-api).
+See [Webhooks](../httpcallback/http-callback.md) for payload details.

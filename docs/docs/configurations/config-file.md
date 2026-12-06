@@ -2,154 +2,270 @@
 sidebar_position: 2
 ---
 
-import Command from '@theme/Command'
+# Configuration File (v2 TOML)
 
-# Configuration File
+XIU uses a strict **v2 TOML** configuration schema (`#[serde(deny_unknown_fields)]`). Unknown or legacy v1 fields fail fast on startup, and all configured TCP/UDP ports (plus HLS TLS PEM files) are validated and pre-bound before serving traffic.
 
-Next, explain the configuration items of configuration file as follows:
+:::tip Upgrading from v0.14 or earlier?
+See the [v1 → v2 Migration Guide](./migration-v2.md) for a complete field-by-field mapping.
+:::
 
-## RTMP
+## Complete Example
+
+```toml title="config.toml"
+# xiu v2 configuration (StreamKey = "<app>/<stream>")
+
+[rtmp]
+enabled = true
+bind = "0.0.0.0"
+port = 1935
+initial_gops = 1
+ring_capacity = 2048
+
+[rtsp]
+enabled = true
+bind = "0.0.0.0"
+port = 5544
+
+[webrtc]
+enabled = true
+bind = "0.0.0.0"
+port = 8900
+
+[srt]
+enabled = true
+bind = "0.0.0.0"
+port = 9000
+latency_ms = 120
+# passphrase = "optional-10-to-79-char-secret"
+# pbkeylen = 16
+initial_gops = 1
+ring_capacity = 2048
+
+[httpflv]
+enabled = true
+bind = "0.0.0.0"
+port = 8080
+legacy_hevc = false
+
+[hls]
+enabled = true
+bind = "0.0.0.0"
+port = 8081
+variant = "mpegts"       # "mpegts" (default) | "fmp4" | "low_latency"
+mode = "on_demand"       # "on_demand" | "eager_record"
+idle_timeout_secs = 15
+record = false
+fragment = 2
+part_duration_ms = 200
+live_ts_count = 6
+# tls_cert = "/path/to/fullchain.pem"
+# tls_key  = "/path/to/privkey.pem"
+
+[api]
+enabled = true
+bind = "127.0.0.1"
+port = 8000
+# token = "replace-with-strong-bearer-token"
+
+[webhooks]
+enabled = false
+timeout_ms = 3000
+# on_publish = "http://127.0.0.1:3001/on_publish"
+# on_unpublish = "http://127.0.0.1:3001/on_unpublish"
+# on_play = "http://127.0.0.1:3001/on_play"
+# on_stop = "http://127.0.0.1:3001/on_stop"
+# on_hls = "http://127.0.0.1:3001/on_hls"
+
+[auth]
+key = ""
+password = ""
+# push_password = ""
+
+[log]
+level = "info"
+```
+
+---
+
+## Section Reference
+
+### `[rtmp]`
 
 ```toml
-#live server configurations
-##########################
-#   RTMP configurations  #
-##########################
 [rtmp]
-enabled = true #enable the RTMP media protocol or not
-port = 1935 #specify the RTMP protocol listening port.
-gop_num = 0 #specify the cache GOP count for instant playback.（may increase latency）
-# pull streams from other server node.
+enabled = true          # Enable RTMP / Enhanced RTMP server (default: true when section present)
+bind = "0.0.0.0"        # Bind IP address (default: "0.0.0.0")
+port = 1935             # Listening port (default: 1935)
+initial_gops = 1        # Number of cached GOPs sent on subscriber join for instant playback (default: 1)
+ring_capacity = 2048    # GopRingBuffer frame capacity (default: 2048)
+
+# Optional static pull (origin relay when stream is not locally published)
 [rtmp.pull]
-enabled = false # enable static pulling or not, if the stream is not available locally, fetch it from the configured server.
-address = "192.168.0.1" # the server address to pull from
-port = 1935 # the server port to pull from
-# push streams to other server node.
-[[rtmp.push]]
-enabled = false  # enable static repushing. After receiving RTMP streams on the local machine, repush them to other nodes. Supports configuring multiple remote nodes
-address = "localhost" # the server address to repush to
-port = 1936 # the server port to repush to
+enabled = false
+address = "192.168.0.1"
+port = 1935
+
+# Optional static push (repush published streams to one or more remote RTMP nodes)
 [[rtmp.push]]
 enabled = false
-address = "192.168.0.3"
-port = 1935
-[rtmp.auth] 
-pull_enabled = true # enable pulling stream authentication or not.
-push_enabled = true  # enable pushing stream authentication or not.
-algorithm = "simple" # set authentication method, support simple authentication and MD5 authentication (fill in either "simple" or "md5" separately).
+address = "localhost"
+port = 1936
+
+[rtmp.auth]
+pull_enabled = false
+push_enabled = false
+algorithm = "simple"    # "simple" | "md5"
 ```
 
-
-
-## RTSP
+### `[rtsp]`
 
 ```toml
-##########################
-#    RTSP configurations  #
-##########################
 [rtsp]
-enabled = false  # enable the RTSP media protocol or not
-port = 445  # specify the RTSP protocol listening port.
-relay_enabled = true # enable the RTSP relay.
-[rtsp.auth] 
-pull_enabled = true # enable pulling stream authentication or not.
-push_enabled = true  # enable pushing stream authentication or not.
-algorithm = "simple" # set authentication method, support simple authentication and MD5 authentication (fill in either "simple" or "md5" separately).
+enabled = true          # Enable RTSP server (TCP Interleaved + UDP)
+bind = "0.0.0.0"
+port = 554              # Default: 554 (use 5544 for non-root)
+
+[rtsp.auth]
+pull_enabled = false
+push_enabled = false
+algorithm = "simple"
 ```
 
-
-## WEBRTC(WHIP/WHEP)
+### `[webrtc]`
 
 ```toml
-##########################
-#    WebRTC configurations  #
-##########################
 [webrtc]
-enabled = false  # enable the WHIP/WHEP media protocol or not
-port = 8083  # specify the WHIP/WHEP protocol listening port.
-[webrtc.auth] 
-pull_enabled = true  # enable pulling stream authentication or not.
-push_enabled = true   # enable pushing stream authentication or not.
-algorithm = "simple" # set authentication method, support simple authentication and MD5 authentication (fill in either "simple" or "md5" separately).
+enabled = true          # Enable WebRTC WHIP/WHEP HTTP signaling & media server
+bind = "0.0.0.0"
+port = 8900             # Default: 8900
+
+[webrtc.auth]
+pull_enabled = false
+push_enabled = false
+algorithm = "simple"
 ```
 
-## HTTP-FLV
+### `[srt]`
 
 ```toml
-##########################
-# HTTPFLV configurations #
-##########################
+[srt]
+enabled = true          # Enable Pure Safe Rust Live SRT UDP listener
+bind = "0.0.0.0"
+port = 9000             # Default: 9000
+latency_ms = 120        # TSBPD live latency in milliseconds (default: 120)
+passphrase = "my-secret-passphrase" # Optional: 10..=79 chars for AES encryption
+pbkeylen = 16           # Optional: AES key size in bytes (16 = AES-128, 24 = AES-192, 32 = AES-256)
+max_packet_size = 1500  # Maximum UDP payload size (default: 1500)
+max_flow_window = 8192  # Maximum packet flight window (default: 8192)
+initial_gops = 1        # Initial GOPs replayed to new SRT subscribers (default: 1)
+ring_capacity = 2048    # GopRingBuffer capacity for SRT-published streams (default: 2048)
+
+[srt.auth]
+pull_enabled = false
+push_enabled = false
+algorithm = "simple"
+```
+
+### `[httpflv]`
+
+```toml
 [httpflv]
-enabled = false  # enable the HTTP-FLV media protocol or not
-port = 8081  # specify the HTTP-FLV protocol listening port.
-[httpflv.auth] 
-pull_enabled = true # enable pulling stream authentication or not.
-algorithm = "simple" # set authentication method, support simple authentication and MD5 authentication (fill in either "simple" or "md5" separately).
+enabled = true
+bind = "0.0.0.0"
+port = 8080             # Default: 8080
+legacy_hevc = false     # false (default): standard Enhanced FLV ('hvc1'); true: legacy CodecID=12 (0x1C)
+
+[httpflv.auth]
+pull_enabled = false
+algorithm = "simple"
 ```
 
-## HLS   
+### `[hls]`
 
 ```toml
-##########################
-#    HLS configurations  #
-##########################
 [hls]
-enabled = false  # enable the HLS media protocol or not
-port = 8080  # specify the HLS protocol listening port.
-need_record = true # enable HLS record or not
-[hls.auth] 
-pull_enabled = true # enable pulling stream authentication or not.
-algorithm = "simple" # set authentication method, support simple authentication and MD5 authentication (fill in either "simple" or "md5" separately).
+enabled = true
+bind = "0.0.0.0"
+port = 8081             # Default: 8081
+variant = "mpegts"      # "mpegts" (default) | "fmp4" (CMAF) | "low_latency" (LL-HLS)
+mode = "on_demand"      # "on_demand" (default, starts on first viewer) | "eager_record" (starts on publish)
+idle_timeout_secs = 15  # Idle timeout to reclaim on_demand remuxer when no viewers remain (default: 15)
+record = false          # Keep segments and generate VOD playlist (vod_<stream>.m3u8); forces eager_record
+path = "./"             # Optional output directory for HLS files
+fragment = 2            # Target segment duration in seconds (>= 1; 1..=2 recommended for low_latency)
+part_duration_ms = 200  # LL-HLS partial segment min duration in ms (100..=1000, must be < fragment * 1000)
+aof_ratio = 5           # Optional audio-only segment duration ratio
+live_ts_count = 6       # Sliding window parent segment count (default: 6)
+prefix = ""             # Optional URL prefix for playlist segment entries
+
+# Optional native HTTPS + HTTP/2 (ALPN h2 + http/1.1, required for Safari/iOS LL-HLS)
+# Both must be set together or both omitted:
+tls_cert = "/path/to/fullchain.pem"
+tls_key = "/path/to/privkey.pem"
+
+[hls.auth]
+pull_enabled = false
+algorithm = "simple"
+
+# Optional S3-compatible object storage upload (AWS S3, MinIO, Cloudflare R2, etc.)
+# Enabling S3 automatically switches HLS trigger mode to eager_record.
+[hls.s3]
+enabled = false
+bucket = "my-live-bucket"
+region = "us-east-1"
+access_key = "AKIA..."              # Optional: falls back to AWS default credential chain
+secret_key = "..."                  # Optional
+endpoint = "http://127.0.0.1:9000"  # Optional: custom S3-compatible endpoint
+prefix = "hls/"                     # Optional key prefix inside the bucket
 ```
 
-## Log Configurations
+### `[api]`
 
 ```toml
-##########################
-#   LOG configurations   #
-##########################
+[api]
+enabled = true
+bind = "127.0.0.1"      # Default: loopback only for security
+port = 8000             # Default: 8000
+token = "strong-secret" # Optional Bearer token (Authorization: Bearer <token>)
+```
+
+:::warning Security Note
+If you bind `[api]` to a non-loopback address (such as `0.0.0.0`) without setting `token`, XIU logs a warning on startup. Always configure `token` or place the API behind a trusted reverse proxy in production.
+:::
+
+### `[webhooks]`
+
+```toml
+[webhooks]
+enabled = true
+timeout_ms = 3000                                   # HTTP timeout in ms (default: 3000)
+on_publish = "http://127.0.0.1:3001/on_publish"     # Synchronous admission check (non-2xx rejects publish)
+on_unpublish = "http://127.0.0.1:3001/on_unpublish" # Async notification
+on_play = "http://127.0.0.1:3001/on_play"           # Async notification
+on_stop = "http://127.0.0.1:3001/on_stop"           # Async notification
+on_hls = "http://127.0.0.1:3001/on_hls"             # Async notification on HLS segment generation
+```
+
+### `[auth]`
+
+Shared secret settings used by per-protocol `[<proto>.auth]` blocks. See [Authentication](../authentication/introduction.md).
+
+```toml
+[auth]
+key = ""                # Secret key for "md5" algorithm: md5("{key}{stream_name}")
+password = ""           # Shared password for "simple" algorithm (pull & default push)
+push_password = ""      # Optional: separate password for push when using "simple" algorithm
+```
+
+### `[log]`
+
+```toml
 [log]
-level = "info" # set log level
+level = "info"          # "trace" | "debug" | "info" | "warn" | "error"
+
 [log.file]
-# write log to file or not（Writing logs to file or console cannot be satisfied at the same time）.
-enabled = false # enable logging to log files or not.
-rotate = "hour" #[day,hour,minute] ，set rotate level
-path = "./logs" # set log path
+enabled = false         # Write logs to rotating files instead of stdout
+rotate = "hour"         # "day" | "hour" | "minute"
+path = "./logs"
 ```
-## Authentication
-
-The configurations of authentication are divided into two parts. Below are some common configurations, and the authentication for each media protocol can be configured separately, including whether authentication for pushing and pulling streams is enabled and the authentication algorithm。[Authentication Algorithm Introduction](../authentication/introduction.md)
-
-```toml
-[authsecret]
-# used for md5 authentication.  
-key = "123"
-# used for simple authentication
-password = "456"
-```
-
-## HTTP-API
-
-```toml
-############################
-# HTTP-API configurations  #
-############################
-[httpapi]
-port = 8000 #specify the HTTP-API service listening port
-```
-
-## HTTP Notify
-
-Notify the business users of certain events happening:
-
- ```toml   
-[httpnotify]
-enabled = true # enable HTTP notify or not
-on_publish = "http://localhost:3001/on_publish" # this HTTP interface will be called after publishing stream successfully.
-on_unpublish = "http://localhost:3001/on_unpuslish"  # this HTTP interface will be called upon the end of streaming.
-on_play = "http://localhost:3001/on_play" # this HTTP interface will be called upon the successful stream pulling
-on_stop = "http://localhost:3001/on_stop" # this HTTP interface will be called upon the end of streaming pulling.
-```
-
-
-

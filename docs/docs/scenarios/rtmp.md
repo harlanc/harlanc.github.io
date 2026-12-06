@@ -2,127 +2,130 @@
 sidebar_position: 2
 ---
 
-import Command from '@theme/Command'
+# RTMP & Enhanced RTMP (v1/v2)
 
-# RTMP
+XIU supports both classic RTMP and **Enhanced RTMP (v1/v2)** with per-connection capability negotiation (`fourCcList`, `FourCcInfoMap`, `capsEx`), `ModEx` nanosecond timestamps, Multitrack default-track ingest, HDR `colorInfo` metadata passthrough, and graceful `ReconnectRequest`.
 
-## Push
+## Supported Codecs
 
+- **Video**: H.264 (`avc1`), H.265 (`hvc1` via Enhanced RTMP & legacy `CodecID=12` / `0x1C` with automatic fallback for legacy clients), AV1 (`av01`)
+- **Audio**: AAC (`mp4a`), zero-transcode Opus (`Opus`)
 
-### FFmpeg Push
+## Push (Publish)
 
-Use ffmpeg CLI to push a live stream:
-
-```shell
-ffmpeg -re -stream_loop -1 -i test.mp4 -c:a copy -c:v copy -f flv -flvflags no_duration_filesize rtmp://127.0.0.1:1935/live/test
-```
-
-:::info 
-
-View detailed explanations of commands, reference: [Transfer RTMP Protocol Stream](https://www.ycmds.cc/en/ffmpeg/ffmpeg/#1transfer-rtmp-streams)
-
-:::
-
-### OBS Push
-
-
-
-![Add Run/Debug Configuration](/img/docs/scenarios/rtmp/obs_rtmp_push_en.png)
-
-:::caution
-
-Beginners may often make mistakes when using OBS for live streaming, for example, the streaming address above:
-
-    rtmp://127.0.0.1:1935/live/test?token=123
-
-Need to cut at app name and stream name, fill them into **Server** and **Bearer Token** respectively.
-
-:::
-
-
-## Play
+### FFmpeg — Classic H.264 / AAC
 
 ```shell
-ffplay -i rtmp://127.0.0.1:1935/live/test?token=123
+ffmpeg -re -stream_loop -1 -i test.mp4 \
+  -c:v copy -c:a copy \
+  -f flv -flvflags no_duration_filesize \
+  rtmp://127.0.0.1:1935/live/test
 ```
 
-:::info 
+### FFmpeg — Enhanced RTMP (AV1 + Opus)
 
-View detailed explanations of commands, reference：[Play RTMP Stream](https://www.ycmds.cc/en/ffmpeg/ffplay/#play-rtmp-stream)
+```shell
+ffmpeg -re -f lavfi -i testsrc2=size=1280x720:rate=30 \
+  -f lavfi -i sine=frequency=440:sample_rate=48000 \
+  -c:v libsvtav1 -preset 10 -g 30 \
+  -strict -2 -c:a libopus -b:a 64k \
+  -f flv rtmp://127.0.0.1:1935/live/av1_test
+```
 
+### FFmpeg — Enhanced RTMP (H.265 / HEVC)
+
+```shell
+ffmpeg -re -stream_loop -1 -i hevc.mp4 \
+  -c:v copy -c:a copy \
+  -f flv rtmp://127.0.0.1:1935/live/hevc_test
+```
+
+### OBS Studio
+
+OBS **29.1+** supports Enhanced RTMP (H.265 / AV1) out of the box.
+
+![OBS RTMP Push](/img/docs/scenarios/rtmp/obs_rtmp_push_en.png)
+
+:::caution Stream URL Split in OBS
+For an authenticated URL like `rtmp://127.0.0.1:1935/live/test?token=123`:
+- **Server**: `rtmp://127.0.0.1:1935/live`
+- **Stream Key**: `test?token=123`
 :::
 
+## Play (Subscribe)
 
+```shell
+ffplay -i rtmp://127.0.0.1:1935/live/test
+# With token authentication
+ffplay -i "rtmp://127.0.0.1:1935/live/test?token=123"
+```
 
-## Clusters
+When an H.265 stream is played by a client that does not negotiate `hvc1` in `connect.fourCcList`, XIU automatically falls back to legacy HEVC (`CodecID=12` / `0x1C`).
 
-Xiu supports deploying RTMP service clusters, achieving it through static relay.
+## Cluster Relay (Static Push & Pull)
 
-### Static Push
+XIU supports building origin-edge RTMP clusters with automatic Enhanced RTMP capability negotiation between nodes.
 
-The application scenario is to relay the live streams from edge nodes to the origin server. The configuration is as follows:
+### Static Push (Edge → Origin)
 
-```toml  title="config_push.toml"
-[rtmp] 
+Edge node `config_push.toml`:
+
+```toml title="config_push.toml"
+[rtmp]
 enabled = true
 port = 1935
+
 [[rtmp.push]]
 enabled = true
-address = "localhost"
+address = "127.0.0.1"
 port = 1936
 ```
 
-The configuration file for origin server:
-    
-```toml  title="config.toml"
+Origin node `config_origin.toml`:
+
+```toml title="config_origin.toml"
 [rtmp]
 enabled = true
 port = 1936
 ```
 
-Start the two services:
+Start both nodes:
 
-    ./xiu config.toml
-    ./xiu config_push.toml
+```shell
+xiu -c config_origin.toml
+xiu -c config_push.toml
+```
 
-Push one RTMP live stream to the edge node, and this live stream will be automatically relayed to the origin server. We can play the stream from the two servers:
+Publishing to `:1935` automatically relays the stream to `:1936`, allowing playback from either node.
 
-    ffplay -i rtmp://localhost:1935/live/test
-    ffplay -i rtmp://localhost:1936/live/test
+### Static Pull (Edge ← Origin)
 
+Origin node `config_origin.toml`:
 
-    
-### Static Pull
-
-The application scenario is that during playback, if a user pulls the stream from the edge node and it does not exist, the edge node will pull it from the origin, and the configuration file is as follows:
-
-```toml  title="config.toml"
+```toml title="config_origin.toml"
 [rtmp]
 enabled = true
 port = 1935
 ```
- 
-The configuration file for edge node:
 
-```toml  title="config_pull.toml"
+Edge node `config_pull.toml`:
+
+```toml title="config_pull.toml"
 [rtmp]
 enabled = true
 port = 1936
+
 [rtmp.pull]
 enabled = true
-address = "localhost"
+address = "127.0.0.1"
 port = 1935
 ```
 
+Start both nodes:
 
+```shell
+xiu -c config_origin.toml
+xiu -c config_pull.toml
+```
 
-Start the two services:
-
-    ./xiu config.toml
-    ./xiu config_pull.toml
-    
-Directly push the live stream to the origin server. When the edge node requests this live stream, it will pull the stream from the origin, so the stream exists on both the edge and origin server:
-
-    ffplay -i rtmp://localhost:1935/live/test
-    ffplay -i rtmp://localhost:1936/live/test
-
+Publish to `:1935`. When a viewer requests `rtmp://127.0.0.1:1936/live/test`, the edge node pulls the stream on demand from the origin.

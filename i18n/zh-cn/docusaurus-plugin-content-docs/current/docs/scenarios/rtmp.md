@@ -2,136 +2,130 @@
 sidebar_position: 2
 ---
 
-import Command from '@theme/Command'
+# RTMP 与 Enhanced RTMP (v1/v2)
 
-# RTMP
+XIU 同时支持传统 RTMP 与 **Enhanced RTMP（v1/v2）**，具备连接级能力协商（`fourCcList`、`FourCcInfoMap`、`capsEx`）、`ModEx` 纳秒级时间戳偏移、`Multitrack` 默认主轨解析、HDR `colorInfo` 元数据透传以及停机 `ReconnectRequest` 优雅重连通知。
+
+## 支持的编解码器
+
+- **视频**：H.264（`avc1`）、H.265（Enhanced RTMP `hvc1` 及传统 `CodecID=12` / `0x1C`，对传统客户端自动回退）、AV1（`av01`）
+- **音频**：AAC（`mp4a`）、零转码 Opus（`Opus`）
 
 ## 推流
 
-
-### FFmpeg推流
-
-
-使用ffmpeg命令行进行推流：
+### FFmpeg — 传统 H.264 / AAC
 
 ```shell
-ffmpeg -re -stream_loop -1 -i test.mp4 -c:a copy -c:v copy -f flv -flvflags no_duration_filesize rtmp://127.0.0.1:1935/live/test
+ffmpeg -re -stream_loop -1 -i test.mp4 \
+  -c:v copy -c:a copy \
+  -f flv -flvflags no_duration_filesize \
+  rtmp://127.0.0.1:1935/live/test
 ```
 
-:::info 
+### FFmpeg — Enhanced RTMP（AV1 + Opus）
 
-查看命令详细解释，参考：[转推RTMP协议流](https://www.ycmds.cc/ffmpeg/ffmpeg/#1%E8%BD%AC%E6%8E%A8rtmp%E5%8D%8F%E8%AE%AE%E6%B5%81)
+```shell
+ffmpeg -re -f lavfi -i testsrc2=size=1280x720:rate=30 \
+  -f lavfi -i sine=frequency=440:sample_rate=48000 \
+  -c:v libsvtav1 -preset 10 -g 30 \
+  -strict -2 -c:a libopus -b:a 64k \
+  -f flv rtmp://127.0.0.1:1935/live/av1_test
+```
 
-:::
+### FFmpeg — Enhanced RTMP（H.265 / HEVC）
 
-### OBS推流
+```shell
+ffmpeg -re -stream_loop -1 -i hevc.mp4 \
+  -c:v copy -c:a copy \
+  -f flv rtmp://127.0.0.1:1935/live/hevc_test
+```
 
+### OBS 推流
 
+OBS **29.1+** 原生支持 Enhanced RTMP（H.265 / AV1）。
 
-![Add Run/Debug Configuration](/img/docs/scenarios/rtmp/obs_rtmp_push.png)
+![OBS RTMP 推流](/img/docs/scenarios/rtmp/obs_rtmp_push_en.png)
 
-:::caution
-
-初学者容易在使用OBS推流的时候出错，例如上图的推流地址：
-
-    rtmp://127.0.0.1:1935/live/test?token=123
-
-需要在app_name和stream_name处截断，分别填到**服务器**和**推流码**中。
-
+:::caution OBS 推流地址拆分注意事项
+对于带鉴权的推流地址，例如 `rtmp://127.0.0.1:1935/live/test?token=123`：
+- **服务器（Server）**：`rtmp://127.0.0.1:1935/live`
+- **推流码（Stream Key）**：`test?token=123`
 :::
 
 ## 播放
 
 ```shell
-ffplay -i rtmp://127.0.0.1:1935/live/test?token=123
+ffplay -i rtmp://127.0.0.1:1935/live/test
+# 带 Token 鉴权
+ffplay -i "rtmp://127.0.0.1:1935/live/test?token=123"
 ```
 
+当播放端在 `connect.fourCcList` 中未协商 `hvc1` 能力时，XIU 会对 H.265 流自动回退为传统 HEVC（`CodecID=12` / `0x1C`）封装格式。
 
-:::info 
+## 集群转发（静态转推与静态回源）
 
-查看命令详细解释，参考：[播放RTMP协议流](https://www.ycmds.cc/ffmpeg/ffplay/#%E6%92%AD%E6%94%BErtmp%E5%8D%8F%E8%AE%AE%E6%B5%81)
+XIU 支持部署源站-边缘 RTMP 集群，节点间自动协商 Enhanced RTMP 能力。
 
-:::
+### 静态转推（边缘 → 源站）
 
-## 集群
-
-xiu支持RTMP协议集群的部署，通过静态转推和回源的方式来实现。
-
-### 静态转推
-
-应用场景为边缘节点的直播流被转推到源站，配置如下：
-
-边缘节点的配置文件config_push.toml:
+边缘节点 `config_push.toml`：
 
 ```toml title="config_push.toml"
 [rtmp]
 enabled = true
 port = 1935
+
 [[rtmp.push]]
 enabled = true
-address = "localhost"
+address = "127.0.0.1"
 port = 1936
 ```
 
-    
-源站节点的配置文件config.toml:
+源站节点 `config_origin.toml`：
 
-```toml title="config.toml"
+```toml title="config_origin.toml"
 [rtmp]
 enabled = true
 port = 1936
 ```
 
-启动两个服务:
+启动两个节点：
 
 ```shell
-./xiu config.toml
-./xiu config_push.toml
+xiu -c config_origin.toml
+xiu -c config_push.toml
 ```
 
-将一路RTMP直播流推送到边缘节点，此直播流会被自动转推到源站，可以同时播放源站或者边缘节点的直播流：
+向 `:1935` 推流后，流会自动转推到 `:1936`，两端均可播放。
 
-```shell
-ffplay -i rtmp://localhost:1935/live/test
-ffplay -i rtmp://localhost:1936/live/test
-```
+### 静态回源（边缘 ← 源站）
 
-    
-### 静态回源
+源站节点 `config_origin.toml`：
 
-应用场景为播放过程中用户从边缘节点拉流，边缘节点无此流，则回源拉流，配置文件如下：
-
-源站节点的配置文件为 config.toml:
-
-```toml title="config.toml"
+```toml title="config_origin.toml"
 [rtmp]
 enabled = true
 port = 1935
 ```
- 
-边缘节点的配置文件为 config_pull.toml:
+
+边缘节点 `config_pull.toml`：
 
 ```toml title="config_pull.toml"
 [rtmp]
 enabled = true
 port = 1936
+
 [rtmp.pull]
-enabled = false
-address = "localhost"
+enabled = true
+address = "127.0.0.1"
 port = 1935
 ```
 
-运行两个服务:
+启动两个节点：
 
 ```shell
-./xiu config.toml
-./xiu config_pull.toml
+xiu -c config_origin.toml
+xiu -c config_pull.toml
 ```
 
-    
-直接将直播流推送到源站，到边缘节点请求此路直播流，边缘节点会回源拉流，可以同时播放边缘和源站节点上的直播流：
-
-```shell
-ffplay -i rtmp://localhost:1935/live/test
-ffplay -i rtmp://localhost:1936/live/test
-```
+向源站 `:1935` 推流，当观众从边缘 `:1936` 请求播放时，边缘节点会自动按需回源拉流。

@@ -2,45 +2,54 @@
 sidebar_position: 1
 ---
 
-import Command from '@theme/Command'
+# 命令行 (CLI)
 
-# 命令行接口
+XIU 支持通过 **v2 TOML 配置文件**（`-c`）或 **命令行端口参数** 两种方式启动服务。
 
-xiu提供了常见的命令行参数来启动服务：
+## 命令行参数
 
-    A secure and easy to use live media server, hope you love it!!!
-    
-    Usage: xiu [OPTIONS] 
-    
-    Options:
-       -c, --config <path>   Specify the xiu server configuration file path.
-       -r, --rtmp <port>     Specify the RTMP listening port(e.g.:1935).
-       -t, --rtsp <port>     Specify the rtsp listening port.(e.g.:554).
-       -w, --webrtc <port>   Specify the whip/whep listening port.(e.g.:8900).
-       -f, --httpflv <port>  Specify the HTTP-FLV listening port(e.g.:8080).
-       -s, --hls <port>      Specify the HLS listening port(e.g.:8081).
-       -l, --log <level>     Specify the log level. [possible values: trace, debug, info, warn, error, debug]
-       -h, --help            Print help
-       -V, --version         Print version
+```text
+A lightweight, zero-copy live media server in pure Rust.
 
-可以把所有配置参数写在配置文件中，然后把配置文件的路径传递给xiu来启动服务：
+Usage: xiu [OPTIONS]
 
-```shell
-./xiu -c configuration_path
+Options:
+  -c, --config <path>   Specify the xiu v2 TOML configuration file path.
+  -r, --rtmp <port>     Specify the RTMP listening port (e.g. 1935).
+  -t, --rtsp <port>     Specify the RTSP listening port (e.g. 554).
+  -w, --webrtc <port>   Specify the WebRTC (WHIP/WHEP) listening port (e.g. 8900).
+  -u, --srt <port>      Specify the SRT UDP listening port (e.g. 9000).
+  -f, --httpflv <port>  Specify the HTTP-FLV listening port (e.g. 8080).
+  -s, --hls <port>      Specify the HLS listening port (e.g. 8081).
+  -a, --api <port>      Specify the loopback management HTTP API port (e.g. 8000).
+  -l, --log <level>     Specify the log level. [possible values: trace, debug, info, warn, error]
+  -h, --help            Print help
+  -V, --version         Print version
 ```
 
-也可以直接指定媒体协议的端口号来启动服务：
+## 通过配置文件启动
+
+生产环境（需要配置鉴权、TLS、LL-HLS、SRT 加密、Webhooks、S3 上传、RTMP 集群转推/回源等）推荐使用 v2 `.toml` 配置文件：
+
 ```shell
-./xiu -r 1935
+xiu -c /path/to/config.toml
 ```
 
-:::info 关于媒体协议转封装说明
-
-需要由一种协议转封装到另外一种协议，需要把两个协议的端口都打开，remuxer会自动开启。例如：如果需要从RTSP转封装到RTMP，使用如下命令行：
-```shell
-./xiu -r 1935 -t 5544
-```
-
+:::caution 参数互斥说明
+`-c, --config` 不能与单个端口参数（`-r`、`-t`、`-w`、`-u`、`-f`、`-s`、`-a`）或 `-l` 同时使用。使用 `-c` 时所有配置均从 TOML 文件读取。
 :::
 
+## 通过命令行端口启动
 
+本地快速开发与测试时，直接指定需要的协议端口即可：
+
+```shell
+# 开启全部协议与本地回环管理 API
+xiu -r 1935 -t 5544 -w 8900 -u 9000 -f 8080 -s 8081 -a 8000 -l info
+```
+
+:::info 推流协议与自动转换说明
+- 不使用 `--config` 时，必须至少开启一个**推流（输入）协议**（`--rtmp`、`--rtsp`、`--webrtc` 或 `--srt`）。
+- 所有开启的协议都会自动接入统一的 `xiu-core` 零拷贝中心。例如运行 `xiu -r 1935 -u 9000 -s 8081`，即可通过 RTMP 或 SRT 推流，同时通过 RTMP、SRT、HLS 播放。
+- 通过命令行启动 `--api <port>` 时，管理 API 默认仅监听 `127.0.0.1:<port>`。如需修改监听地址或配置 Bearer `token`，请使用配置文件。
+:::

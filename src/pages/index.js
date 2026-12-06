@@ -1,642 +1,582 @@
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import classNames from 'classnames'
-import styles from './index.module.css'
 import Layout from '@theme/Layout'
 import Link from '@docusaurus/Link'
-import { useColorMode } from '@docusaurus/theme-common'
-import useDocusaurusContext from '@docusaurus/useDocusaurusContext'
-import useBaseUrl from '@docusaurus/useBaseUrl'
-import { useLatestVersion } from '@docusaurus/plugin-content-docs/client'
 import Translate, { translate } from '@docusaurus/Translate'
-import { CreateTauriApp } from '@theme/Command'
+import useLatestRelease from '../hooks/useLatestRelease'
+import styles from './index.module.css'
 
-import clsx from 'clsx';
-import LiteYouTubeEmbed from 'react-lite-youtube-embed';
-import Link from '@docusaurus/Link';
-import Translate, {translate} from '@docusaurus/Translate';
-import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
-import useBaseUrl, {useBaseUrlUtils} from '@docusaurus/useBaseUrl';
+const INGEST_SOURCES = [
+  {
+    id: 'rtmp',
+    label: 'Enhanced RTMP',
+    port: ':1935',
+    codecs: 'H.264, H.265 (hvc1), AV1 (av01), AAC, Opus',
+    pushCmd:
+      'ffmpeg -re -stream_loop -1 -i input.mp4 -c copy -f flv rtmp://127.0.0.1:1935/live/test',
+    playCmd: 'ffplay -i http://127.0.0.1:8080/live/test.flv',
+    egress: [
+      { name: 'RTMP / E-RTMP', detail: 'Zero-copy passthrough', bridge: false },
+      { name: 'RTSP', detail: 'Zero-copy RTP packetize', bridge: false },
+      { name: 'WebRTC (WHEP)', detail: 'On-demand AAC to Opus', bridge: true },
+      { name: 'SRT', detail: 'MPEG-TS over Live ARQ', bridge: false },
+      { name: 'HTTP-FLV', detail: 'Enhanced FLV (hvc1 / av01)', bridge: false },
+      { name: 'HLS / LL-HLS', detail: 'MPEG-TS, CMAF fMP4, LL-HLS', bridge: false },
+    ],
+  },
+  {
+    id: 'rtsp',
+    label: 'RTSP',
+    port: ':5544',
+    codecs: 'H.264, H.265, AAC, Opus over TCP or UDP',
+    pushCmd:
+      'ffmpeg -re -stream_loop -1 -i input.mp4 -c copy -rtsp_transport tcp -f rtsp rtsp://127.0.0.1:5544/live/test',
+    playCmd: 'ffplay -rtsp_transport tcp -i rtsp://127.0.0.1:5544/live/test',
+    egress: [
+      { name: 'RTMP / E-RTMP', detail: 'Zero-copy FLV remux', bridge: false },
+      { name: 'RTSP', detail: 'Zero-copy passthrough', bridge: false },
+      { name: 'WebRTC (WHEP)', detail: 'Opus passthrough / AAC bridge', bridge: true },
+      { name: 'SRT', detail: 'MPEG-TS over Live ARQ', bridge: false },
+      { name: 'HTTP-FLV', detail: 'Zero-copy FLV stream', bridge: false },
+      { name: 'HLS / LL-HLS', detail: 'On-demand segmenter', bridge: false },
+    ],
+  },
+  {
+    id: 'whip',
+    label: 'WebRTC (WHIP)',
+    port: ':8900',
+    codecs: 'H.264, H.265, AV1 (AOM RTP v1.0), Opus, G.711',
+    pushCmd: 'POST http://127.0.0.1:8900/whip?app=live&stream=test',
+    playCmd: 'POST http://127.0.0.1:8900/whep?app=live&stream=test',
+    egress: [
+      { name: 'RTMP / E-RTMP', detail: 'Opus passthrough / AAC bridge', bridge: true },
+      { name: 'RTSP', detail: 'Zero-copy RTP relay', bridge: false },
+      { name: 'WebRTC (WHEP)', detail: 'Sub-second passthrough', bridge: false },
+      { name: 'SRT', detail: 'On-demand Opus to AAC', bridge: true },
+      { name: 'HTTP-FLV', detail: 'Zero-transcode ?audio=opus', bridge: false },
+      { name: 'HLS / LL-HLS', detail: 'CMAF fMP4 + AV1 / H.264', bridge: true },
+    ],
+  },
+  {
+    id: 'srt',
+    label: 'SRT',
+    port: ':9000',
+    codecs: 'MPEG-TS, H.264, H.265, AAC with AES-128/192/256',
+    pushCmd:
+      'ffmpeg -re -stream_loop -1 -i input.mp4 -c copy -f mpegts "srt://127.0.0.1:9000?streamid=#!::r=live/test,m=publish"',
+    playCmd:
+      'ffplay -i "srt://127.0.0.1:9000?streamid=#!::r=live/test,m=request"',
+    egress: [
+      { name: 'RTMP / E-RTMP', detail: 'Zero-copy demux to FLV', bridge: false },
+      { name: 'RTSP', detail: 'Zero-copy RTP packetize', bridge: false },
+      { name: 'WebRTC (WHEP)', detail: 'On-demand AAC to Opus', bridge: true },
+      { name: 'SRT', detail: 'Zero-copy Live ARQ fan-out', bridge: false },
+      { name: 'HTTP-FLV', detail: 'Low-latency FLV delivery', bridge: false },
+      { name: 'HLS / LL-HLS', detail: 'MPEG-TS, CMAF fMP4, LL-HLS', bridge: false },
+    ],
+  },
+]
 
-// import Image from '@theme/IdealImage';
-import Layout from '@theme/Layout';
+const DEPLOY_SNIPPETS = {
+  cli: {
+    label: 'CLI',
+    filename: 'terminal',
+    code: `cargo install xiu
 
-import Tweet from '@site/src/components/Tweet';
-// import Tweets, {type TweetItem} from '@site/src/data/tweets';
-import Quotes from '@site/src/data/quotes';
-// import Features, {type FeatureItem} from '@site/src/data/features';
-import Heading from '@theme/Heading';
+# Start all protocols + loopback management API
+xiu -r 1935 -t 5544 -w 8900 -u 9000 -f 8080 -s 8081 -a 8000 -l info`,
+  },
+  toml: {
+    label: 'v2 TOML',
+    filename: 'config.toml',
+    code: `[rtmp]
+enabled = true
+port = 1935
+initial_gops = 1
 
-// import styles from './styles.module.css';
-// import 'react-lite-youtube-embed/dist/LiteYouTubeEmbed.css';
+[srt]
+enabled = true
+port = 9000
+latency_ms = 120
 
-// See translations for label and description
+[hls]
+enabled = true
+port = 8443
+variant = "low_latency"
+mode = "on_demand"
+part_duration_ms = 200
+tls_cert = "/etc/certs/fullchain.pem"
+tls_key  = "/etc/certs/privkey.pem"
 
-function Cards() {
-  const cards = [
-    {
-      label: translate({ message: 'Simple' }),
-      description: translate({
-        message:
-          "The code is simple, the architecture is clear, easy to understand, easy to expand, and friendly to developers, even beginners.",
-      }),
-      // link: '/guides/getting-started/setup',
-      // isDoc: true,
-      // linkText: translate({ message: 'Learn More' }),
-     // imageUrl: 'img/index/illustrations/brownfield.svg',
-    },
-    {
-      label: translate({ message: 'Security' }),
-      description: translate({
-        message:
-          'The project is written in the RUST programming language, whose features make the system more stable, robust, and easier to maintain.',
-      }),
-      // link: '/references/architecture/security',
-      // isDoc: true,
-      // linkText: translate({ message: 'Learn More' }),
-     // imageUrl: 'img/index/illustrations/security.svg',
-    },
-    {
-      label: translate({ message: 'Convenient' }),
-      description: translate({
-        message:
-          'Supporting both command line and configuration file deployment methods for convenience; supporting out-of-the-box RTMP/HLS/HTTP-FLV/RTSP/WHIP/WHEP and other media protocols.',
-      }),
-      // link: 'about/intro#honest-open-source',
-      // linkText: translate({ message: 'Learn More' }),
-      //imageUrl: 'img/index/illustrations/floss.svg',
-    },
-    {
-      label: translate({ message: 'Efficient' }),
-      description: translate({
-        message:
-          "The service is built on the powerful asynchronous library Tokio, providing support for high concurrency.",
-      }),
-     // imageUrl: 'img/index/illustrations/box.svg',
-    },
-    // {
-    //   label: translate({ message: 'Cross Platform' }),
-    //   description: translate({
-    //     message:
-    //       'Bundle binaries for all major desktop platforms (mobile coming soon).',
-    //   }),
-    //   link: '/guides/building/cross-platform',
-    //   isDoc: true,
-    //   linkText: translate({ message: 'Learn More' }),
-    //   imageUrl: 'img/index/illustrations/cross_platform.svg',
-    // },
-    // {
-    //   label: translate({ message: 'Built on Rust' }),
-    //   description: translate({
-    //     message:
-    //       'With performance and security at the center, Rust is the language for the next generation of apps.',
-    //   }),
-    //   link: 'https://docs.rs/tauri/1/',
-    //   linkText: translate({ message: 'Learn More' }),
-    //   imageUrl: 'img/index/illustrations/code.svg',
-    // },
-  ]
+[api]
+enabled = true
+bind = "127.0.0.1"
+port = 8000`,
+  },
+  docker: {
+    label: 'Docker',
+    filename: 'shell',
+    code: `docker run -d --net=host --name xiu \\
+  -v $(pwd)/config.toml:/app/config.toml \\
+  -v $(pwd)/logs:/app/logs \\
+  harlancn/xiu:latest /app/start.sh /app/config.toml`,
+  },
+}
 
-  const cardsStyle = [styles.card,styles.card1,styles.card2,styles.card3 ]
+function SignalWorkbench() {
+  const release = useLatestRelease()
+  const [activeId, setActiveId] = useState('rtmp')
+  const [copiedKey, setCopiedKey] = useState(null)
 
-  const latestVersion = useLatestVersion()
+  const current =
+    INGEST_SOURCES.find((s) => s.id === activeId) || INGEST_SOURCES[0]
+
+  const copyText = (text, key) => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(() => {
+        setCopiedKey(key)
+        setTimeout(() => setCopiedKey(null), 1800)
+      })
+    }
+  }
 
   return (
-    <section className={classNames(styles.cardContainer)}>
-      {cards.map((card, index) => (
- 
-        <div className={classNames(cardsStyle[index], 'card')} key={index}>
-          <div className={classNames(styles.cardSide, styles.cardLeading)}>
-            <h2>{card.label}</h2>
-            <p>{card.description}</p>
-            <div className={classNames(styles.cardSpacer)}></div>
-            {card.link && <Link
-              className={'button button--primary'}
-              href={(card.isDoc ? latestVersion.path : '') + card.link}
+    <div className={styles.workbench}>
+      <div className={styles.workbenchBar}>
+        <div
+          className={styles.segmented}
+          role="tablist"
+          aria-label="Select ingest protocol"
+        >
+          {INGEST_SOURCES.map((src) => (
+            <button
+              key={src.id}
+              type="button"
+              role="tab"
+              aria-selected={activeId === src.id}
+              className={classNames(
+                styles.segmentItem,
+                activeId === src.id && styles.segmentItemActive
+              )}
+              onClick={() => setActiveId(src.id)}
             >
-              {card.linkText}
-            </Link>}
-          </div>
-          {/* <div className={classNames(styles.cardSide, styles.cardImage)}>
-            <img src={card.imageUrl} />
-          </div> */}
+              {src.label}
+            </button>
+          ))}
         </div>
-      ))}
+        <a
+          href={release.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={styles.releaseLink}
+        >
+          XIU {release.version}
+          <i className="bi bi-arrow-up-right" />
+        </a>
+      </div>
+
+      <div className={styles.routerGrid}>
+        <div className={styles.ingestNode}>
+          <div className={styles.nodeHeader}>
+            <span className={styles.nodeTitle}>{current.label}</span>
+            <span className={styles.nodePort}>{current.port}</span>
+          </div>
+          <p className={styles.nodeMeta}>{current.codecs}</p>
+          <div className={styles.streamKeyLine}>
+            <Translate id="homepage.workbench.streamKey">Stream key</Translate>
+            <code>live/test</code>
+          </div>
+        </div>
+
+        <div className={styles.signalWire} aria-hidden="true">
+          <svg viewBox="0 0 120 40" preserveAspectRatio="none">
+            <line x1="0" y1="20" x2="120" y2="20" className={styles.wireBase} />
+            <line
+              x1="0"
+              y1="20"
+              x2="120"
+              y2="20"
+              className={styles.wirePulse}
+            />
+          </svg>
+        </div>
+
+        <div className={styles.hubNode}>
+          <div className={styles.hubName}>xiu-core</div>
+          <p className={styles.hubMeta}>
+            <Translate id="homepage.workbench.hubDesc">
+              Zero-copy GopRingBuffer with instant keyframe playback and on-demand Opus / AAC bridge
+            </Translate>
+          </p>
+        </div>
+
+        <div className={styles.signalWire} aria-hidden="true">
+          <svg viewBox="0 0 120 40" preserveAspectRatio="none">
+            <line x1="0" y1="20" x2="120" y2="20" className={styles.wireBase} />
+            <line
+              x1="0"
+              y1="20"
+              x2="120"
+              y2="20"
+              className={styles.wirePulse}
+            />
+          </svg>
+        </div>
+
+        <div className={styles.egressList}>
+          {current.egress.map((out) => (
+            <div key={out.name} className={styles.egressRow}>
+              <span className={styles.egressName}>{out.name}</span>
+              <span
+                className={classNames(
+                  styles.egressDetail,
+                  out.bridge && styles.egressBridge
+                )}
+              >
+                {out.detail}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className={styles.commandStrip}>
+        <div className={styles.commandRow}>
+          <span className={styles.commandRole}>
+            <Translate id="homepage.workbench.push">Push</Translate>
+          </span>
+          <code className={styles.commandCode}>{current.pushCmd}</code>
+          <button
+            type="button"
+            className={styles.copyAction}
+            onClick={() => copyText(current.pushCmd, 'push')}
+          >
+            {copiedKey === 'push' ? (
+              <Translate id="homepage.copy.copied">Copied</Translate>
+            ) : (
+              <Translate id="homepage.copy.copy">Copy</Translate>
+            )}
+          </button>
+        </div>
+        <div className={styles.commandRow}>
+          <span className={styles.commandRole}>
+            <Translate id="homepage.workbench.play">Play</Translate>
+          </span>
+          <code className={styles.commandCode}>{current.playCmd}</code>
+          <button
+            type="button"
+            className={styles.copyAction}
+            onClick={() => copyText(current.playCmd, 'play')}
+          >
+            {copiedKey === 'play' ? (
+              <Translate id="homepage.copy.copied">Copied</Translate>
+            ) : (
+              <Translate id="homepage.copy.copy">Copy</Translate>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function CapabilitiesSection() {
+  const items = [
+    {
+      title: translate({
+        id: 'homepage.cap.microkernel.title',
+        message: 'Instant playback through a zero-copy microkernel',
+      }),
+      desc: translate({
+        id: 'homepage.cap.microkernel.desc',
+        message:
+          'Built on Tokio and a lock-free GopRingBuffer so every subscriber starts on a keyframe without redundant frame allocations.',
+      }),
+      to: '/docs/remuxers/introduction',
+    },
+    {
+      title: translate({
+        id: 'homepage.cap.ertmp.title',
+        message: 'Enhanced RTMP v1/v2 with AV1, HEVC, and Opus',
+      }),
+      desc: translate({
+        id: 'homepage.cap.ertmp.desc',
+        message:
+          'Per-connection FourCC negotiation with automatic legacy 0x1C fallback, ModEx nanosecond timestamps, HDR colorInfo, and ReconnectRequest.',
+      }),
+      to: '/docs/scenarios/rtmp',
+    },
+    {
+      title: translate({
+        id: 'homepage.cap.srt.title',
+        message: 'Pure safe Rust Live SRT with AES encryption',
+      }),
+      desc: translate({
+        id: 'homepage.cap.srt.desc',
+        message:
+          'Zero C or C++ FFI dependencies. Includes Live ARQ recovery, StreamID routing, configurable latency, and AES-128/192/256 passphrases.',
+      }),
+      to: '/docs/scenarios/srt',
+    },
+    {
+      title: translate({
+        id: 'homepage.cap.llhls.title',
+        message: 'Low-Latency HLS and CMAF fMP4 with native HTTP/2',
+      }),
+      desc: translate({
+        id: 'homepage.cap.llhls.desc',
+        message:
+          'Switch between classic MPEG-TS, CMAF fMP4, and LL-HLS with blocking playlist reload, preload hints, delta updates, and built-in rustls TLS.',
+      }),
+      to: '/docs/scenarios/hls',
+    },
+    {
+      title: translate({
+        id: 'homepage.cap.webrtc.title',
+        message: 'Sub-second WebRTC over standard WHIP and WHEP',
+      }),
+      desc: translate({
+        id: 'homepage.cap.webrtc.desc',
+        message:
+          'Ingest and play H.264, H.265, AV1 (AOM RTP v1.0), and Opus in browsers or OBS, with automatic on-demand Opus and AAC audio bridging.',
+      }),
+      to: '/docs/scenarios/webrtc',
+    },
+    {
+      title: translate({
+        id: 'homepage.cap.ops.title',
+        message: 'Built for production monitoring and access control',
+      }),
+      desc: translate({
+        id: 'homepage.cap.ops.desc',
+        message:
+          'Includes a Bearer-protected REST API, Prometheus /metrics, synchronous on_publish webhooks, token auth, HLS VOD recording, and S3 upload.',
+      }),
+      to: '/docs/httpapi/http-api',
+    },
+  ]
+
+  return (
+    <section className={styles.section}>
+      <div className="container">
+        <div className={styles.editorialSplit}>
+          <div className={styles.editorialLead}>
+            <h2 className={styles.sectionHeading}>
+              <Translate id="homepage.cap.heading">
+                Built for low latency and zero drama
+              </Translate>
+            </h2>
+            <p className={styles.sectionBody}>
+              <Translate id="homepage.cap.summary">
+                Written in pure Rust with strict fail-fast configuration validation, synchronous port pre-binding, and predictable memory bounds under heavy fan-out.
+              </Translate>
+            </p>
+            <Link to="/docs/configurations/migration-v2" className={styles.inlineLink}>
+              <Translate id="homepage.cap.migration">
+                Read the v1 to v2 migration guide
+              </Translate>
+              <i className="bi bi-arrow-right" />
+            </Link>
+          </div>
+
+          <div className={styles.editorialList}>
+            {items.map((item) => (
+              <Link key={item.to} to={item.to} className={styles.capRow}>
+                <div className={styles.capRowMain}>
+                  <h3 className={styles.capTitle}>{item.title}</h3>
+                  <p className={styles.capDesc}>{item.desc}</p>
+                </div>
+                <i className={classNames('bi bi-arrow-right', styles.capArrow)} />
+              </Link>
+            ))}
+          </div>
+        </div>
+      </div>
     </section>
   )
 }
 
-function Features() {
-  const items = [
-    {
-      title: translate({ message: 'Desktop Bundler' }),
-      description: translate({
-        message: 'Bundle for all major desktops from native systems',
-      }),
-      icon: 'box-seam',
-    },
-    {
-      title: translate({ message: 'Self Updater' }),
-      description: translate({
-        message: 'Update Tauri Apps from within themselves',
-      }),
-      icon: 'cloud-arrow-down',
-    },
-    {
-      title: translate({ message: 'Core Plugin System' }),
-      description: translate({
-        message: 'Build reusable plugins to extend Tauri core',
-      }),
-      icon: 'puzzle',
-    },
-    {
-      title: translate({ message: 'Scoped Filesystem' }),
-      description: translate({
-        message: 'Improved security of file interactions',
-      }),
-      icon: 'safe',
-    },
-    {
-      title: translate({ message: 'App Tray' }),
-      description: translate({
-        message: 'Cross-platform desktop icon tray',
-      }),
-      icon: 'menu-app',
-    },
-    {
-      title: translate({ message: 'GitHub Action' }),
-      description: translate({
-        message: 'Build your Tauri binary for macOS, Linux, and Windows',
-      }),
-      icon: 'github',
-    },
-    {
-      title: translate({ message: 'Native Notifications' }),
-      description: translate({
-        message: 'Cross-platform notifications using polyfilled web API',
-      }),
-      icon: 'app-indicator',
-    },
-    {
-      title: translate({ message: 'Sidecar' }),
-      description: translate({
-        message: 'Integrate and instrument other binaries',
-      }),
-      icon: 'code-square',
-    },
-    {
-      title: translate({ message: 'App Storage' }),
-      description: translate({
-        message: 'Use a canonical location to store user data',
-      }),
-      icon: 'folder2-open',
-    },
-  ]
+function DeploySection() {
+  const [mode, setMode] = useState('cli')
+  const [copied, setCopied] = useState(false)
+  const snippet = DEPLOY_SNIPPETS[mode]
+
+  const handleCopy = () => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(snippet.code).then(() => {
+        setCopied(true)
+        setTimeout(() => setCopied(false), 1800)
+      })
+    }
+  }
 
   return (
-    <div className={styles.row}>
-      {items.map((item, index) => {
-        return (
-          <FeatureRoadmapEntry
-            {...item}
-            key={index}
-            cname={styles.featureIcon}
-          />
-        )
-      })}
-    </div>
-  )
-}
+    <section className={classNames(styles.section, styles.sectionSubtle)}>
+      <div className="container">
+        <div className={styles.deployGrid}>
+          <div className={styles.deployCopy}>
+            <h2 className={styles.sectionHeading}>
+              <Translate id="homepage.deploy.heading">
+                Deploy how you run production
+              </Translate>
+            </h2>
+            <p className={styles.sectionBody}>
+              <Translate id="homepage.deploy.desc">
+                Start locally with a single binary and port flags, lock down production with strict v2 TOML, or run the multi-platform Docker image.
+              </Translate>
+            </p>
+            <div
+              className={styles.segmented}
+              role="tablist"
+              aria-label="Select deployment method"
+            >
+              {Object.keys(DEPLOY_SNIPPETS).map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === key}
+                  className={classNames(
+                    styles.segmentItem,
+                    mode === key && styles.segmentItemActive
+                  )}
+                  onClick={() => setMode(key)}
+                >
+                  {DEPLOY_SNIPPETS[key].label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-function Roadmap() {
-  const items = [
-    {
-      title: translate({ message: 'Mobile Bundler' }),
-      description: translate({
-        message: 'Bundle to all major mobile device operating systems',
-      }),
-      icon: 'phone',
-    },
-    {
-      title: translate({ message: 'Cross Compiler' }),
-      description: translate({
-        message:
-          'Generate bundled binaries from select operating system environments',
-      }),
-      icon: 'gear-wide-connected',
-    },
-    {
-      title: translate({ message: 'Other Bindings' }),
-      description: translate({
-        message:
-          'Go, Nim, Python, C++ and other bindings are possible with the stable API',
-      }),
-      icon: 'arrow-repeat',
-    },
-    {
-      title: translate({ message: 'One-Time Commands' }),
-      description: translate({
-        message: 'Run a command that is no longer available after first run',
-      }),
-      icon: 'stars',
-    },
-    {
-      title: translate({ message: 'Alternative Renderers' }),
-      description: translate({
-        message:
-          'Candidate presentation for Webview alternatives, including GL windowing',
-      }),
-      icon: 'brush',
-    },
-    {
-      title: translate({ message: 'Channel API' }),
-      description: translate({
-        message: 'Send messages through a channel',
-      }),
-      icon: 'signpost-2',
-    },
-  ]
-
-  return (
-    <div className={styles.row}>
-      {items.map((item, index) => {
-        return (
-          <FeatureRoadmapEntry
-            {...item}
-            key={index}
-            cname={styles.roadmapIcon}
-          />
-        )
-      })}
-    </div>
-  )
-}
-
-function FeatureRoadmapEntry(props) {
-  return (
-    <div className={styles.featureRoadmapEntry}>
-      <div className={styles.featureRoadmapIconContainer}>
-        <i
-          className={classNames(
-            styles.featureRoadmapIcon,
-            'bi',
-            `bi-${props.icon}`,
-            props.cname
-          )}
-        />
+          <div className={styles.codePanel}>
+            <div className={styles.codePanelBar}>
+              <span className={styles.codeFilename}>{snippet.filename}</span>
+              <button
+                type="button"
+                className={styles.copyActionDark}
+                onClick={handleCopy}
+              >
+                {copied ? (
+                  <Translate id="homepage.copy.copied">Copied</Translate>
+                ) : (
+                  <Translate id="homepage.copy.copy">Copy</Translate>
+                )}
+              </button>
+            </div>
+            <pre className={styles.codePre}>
+              <code>{snippet.code}</code>
+            </pre>
+          </div>
+        </div>
       </div>
-      <div>
-        <h3>{props.title}</h3>
-        <p>{props.description}</p>
+    </section>
+  )
+}
+
+function SponsorStrip() {
+  return (
+    <section className={styles.section}>
+      <div className="container">
+        <div className={styles.sponsorRow}>
+          <div className={styles.sponsorInfo}>
+            <h2 className={styles.sectionHeading}>
+              <Translate id="homepage.sponsors.heading">
+                Supported by sponsors and open source
+              </Translate>
+            </h2>
+            <p className={styles.sectionBody}>
+              <Translate id="homepage.sponsors.desc">
+                Recall.ai provides a single API for recording Zoom, Google Meet, Microsoft Teams, and in-person meetings.
+              </Translate>
+            </p>
+            <div className={styles.sponsorLinks}>
+              <Link to="/docs/getting-started/quickstart" className={styles.inlineLink}>
+                <Translate id="homepage.links.docs">Documentation</Translate>
+                <i className="bi bi-arrow-right" />
+              </Link>
+              <a
+                href="https://github.com/harlanc/xiu"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.inlineLink}
+              >
+                GitHub
+                <i className="bi bi-arrow-up-right" />
+              </a>
+              <a
+                href="https://discord.gg/gS5wBRtpcB"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.inlineLink}
+              >
+                Discord
+                <i className="bi bi-arrow-up-right" />
+              </a>
+            </div>
+          </div>
+
+          <a
+            href="https://www.recall.ai/product/meeting-recording-api?utm_source=github&utm_medium=sponsorship&utm_campaign=harlanc-xiu"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={styles.sponsorLogoBox}
+          >
+            <img
+              src="https://raw.githubusercontent.com/harlanc/xiu/master/docs/recall-logo.svg"
+              alt="Recall.ai"
+              className={styles.sponsorLogo}
+            />
+          </a>
+        </div>
       </div>
-    </div>
+    </section>
   )
 }
 
-function OfficialPartners() {
-  // All logos should be a svg with a 500x100 frame (content resized inside
-  // with padding to appear balanced).
-  const items = [
-    {
-      name: 'CrabNebula',
-      link: 'https://www.crabnebula.dev',
-      logoColorDark: 'crabnebula_color_dark.svg',
-      logoColorLight: 'crabnebula_color_light.svg',
-    },
-  ]
-
-  return (
-    <div className={styles.row}>
-      {items.map((item, index) => {
-        return <Logo className={styles.partner} brand={item} key={index} />
-      })}
-    </div>
-  )
-}
-
-function PremiumSponsors() {
-  // All logos should be a svg with a 500x100 frame (content resized inside
-  // with padding to appear balanced).
-  const items = [
-    {
-      name: 'AWS',
-      link: 'https://aws.amazon.com',
-      logoColorDark: 'AWS_color_dark.svg',
-      logoColorLight: 'AWS_color_light.svg',
-    },
-    {
-      name: '1Password',
-      link: 'https://1password.com',
-      logoColorDark: '1Password_color_dark.svg',
-      logoColorLight: '1Password_color_light.svg',
-    },
-    {
-      name: 'Cloudflare',
-      link: 'https://www.cloudflare.com',
-      logoColorDark: 'Cloudflare_color_dark.svg',
-      logoColorLight: 'Cloudflare_color_light.svg',
-    },
-    {
-      name: 'nlnet',
-      link: 'https://nlnet.nl',
-      logoColorDark: 'nlnet_color_dark.svg',
-      logoColorLight: 'nlnet_color_light.svg',
-    },
-    {
-      name: 'Padloc',
-      link: 'https://padloc.app',
-      logoColorDark: 'padloc_color_light.svg',
-      logoColorLight: 'padloc_color_light.svg',
-    },
-    {
-      name: 'Meilisearch',
-      link: 'https://www.meilisearch.com',
-      logoColorDark: 'meilisearch_color_dark.svg',
-      logoColorLight: 'meilisearch_color_light.svg',
-    },
-  ]
-
-  return (
-    <div className={styles.row}>
-      {items.map((item, index) => {
-        return <Logo className={styles.premium} brand={item} key={index} />
-      })}
-    </div>
-  )
-}
-
-function Sponsors() {
-  // All logos should be a svg with a 500x100 frame (content resized inside
-  // with padding to appear balanced).
-  const items = [
-    {
-      name: 'DigitalOcean',
-      link: 'https://www.digitalocean.com',
-      logoColorDark: 'DigitalOcean_color_dark.svg',
-      logoColorLight: 'DigitalOcean_color_light.svg',
-    },
-    {
-      name: 'Netlify',
-      link: 'https://www.netlify.com',
-      logoColorDark: 'Netlify_color_dark.svg',
-      logoColorLight: 'Netlify_color_light.svg',
-    },
-    {
-      name: 'keygen',
-      link: 'https://keygen.sh',
-      logoColorDark: 'keygen_color_dark.svg',
-      logoColorLight: 'keygen_color_light.svg',
-    },
-    {
-      name: 'ClickUp',
-      link: 'https://clickup.com',
-      logoColorDark: 'ClickUp_color_dark.svg',
-      logoColorLight: 'ClickUp_color_light.svg',
-    },
-    {
-      name: 'Mintter',
-      link: 'https://mintter.com',
-      logoColorDark: 'Mintter_color_dark.svg',
-      logoColorLight: 'Mintter_color_light.svg',
-    },
-    {
-      name: 'Leniolabs_',
-      link: 'https://www.leniolabs.com',
-      logoColorDark: 'leniolabs_color_dark.svg',
-      logoColorLight: 'leniolabs_color_light.svg',
-    },
-    {
-      name: 'VPS Server',
-      link: 'https://www.vpsserver.com',
-      logoColorDark: 'vps_server_color_dark.svg',
-      logoColorLight: 'vps_server_color_light.svg',
-    },
-    {
-      name: 'Dimension',
-      link: 'https://dimension.dev/',
-      logoColorDark: 'dimension_color_dark.svg',
-      logoColorLight: 'dimension_color_light.svg',
-    },
-    {
-      name: 'Lightfinder',
-      link: 'https://lightfinder.com/',
-      logoColorDark: 'lightfinder_color_dark.svg',
-      logoColorLight: 'lightfinder_color_light.svg',
-    },
-  ]
-
-  return (
-    <div className={styles.row}>
-      {items.map((item, index) => {
-        return <Logo className={styles.sponsor} brand={item} key={index} />
-      })}
-    </div>
-  )
-}
-
-function Logo(props) {
-  const { colorMode } = useColorMode()
-  const [isDarkMode, setIsDarkMode] = useState(false)
-  const logoDir = '/img/index/partners/'
-
-  // Do not remove this!
-  // This is a workaround for incorrect color modes being applied after reloading the page.
-  useEffect(() => {
-    setIsDarkMode(colorMode === 'dark')
-  }, [colorMode])
-
-  // Pre-fetches images
-  useEffect(() => {
-    const images = []
-
-    const darkImage = (new Image().src = logoDir + props.brand.logoColorDark)
-    images.push(darkImage)
-
-    const lightImage = (new Image().src = logoDir + props.brand.logoColorLight)
-    images.push(lightImage)
-  }, [])
-
-  return (
-    <Link href={props.brand.link} className={props.className}>
-      <img
-        src={useBaseUrl(
-          logoDir +
-            (isDarkMode
-              ? props.brand.logoColorDark
-              : props.brand.logoColorLight)
-        )}
-        alt={props.brand.name}
-      />
-    </Link>
-  )
-}
-
-function DynamicHeaderImage() {
-  const { colorMode } = useColorMode()
-  const [isDarkMode, setIsDarkMode] = useState(false)
-
-  // Pre-fetch images
-  useEffect(() => {
-    const images = []
-
-    const darkTauriLogo = (new Image().src = 'img/header_dark.svg')
-    images.push(darkTauriLogo)
-
-    const lightTauriLogo = (new Image().src = 'img/header_light.svg')
-    images.push(lightTauriLogo)
-  }, [])
-
-  // Set dark mode correctly
-  useEffect(() => {
-    setIsDarkMode(colorMode === 'dark')
-  }, [colorMode])
-
-  return (
-    <img
-      src={
-        isDarkMode
-          ? '/img/index/header_dark.svg'
-          : '/img/index/header_light.svg'
-      }
-    />
-  )
-}
-
-export default function App() {
-  const context = useDocusaurusContext()
-  const latestVersion = useLatestVersion()
-
+export default function Home() {
   return (
     <Layout
-      title={`${context.siteConfig.tagline}`}
+      title={translate({
+        id: 'homepage.meta.title',
+        message: 'Pure Rust Live Media Server',
+      })}
       description={translate({
+        id: 'homepage.meta.description',
         message:
-          'Tauri is a framework for building tiny, blazing fast binaries for all major desktop platforms. Developers can integrate any front-end framework that compiles to HTML, JS and CSS for building their user interface.',
+          'XIU is a high-performance, memory-safe live media server in pure Rust powered by a zero-copy microkernel for Enhanced RTMP, RTSP, WebRTC (WHIP/WHEP), SRT, HTTP-FLV, and LL-HLS.',
       })}
     >
-      <header className={classNames('hero', styles.hero)}>
-        <div className={classNames(styles.heroContainer)}>
-          {/* <span className={classNames(styles.heroImage)}>
-            <DynamicHeaderImage />
-          </span> */}
-          <br />
-          <div className={classNames(styles.heroSubtitle, 'hero__subtitle')}>
-            <Translate>
-              Building a Stable, Secure, and Efficient Live Streaming Media Service
+      <header className={styles.hero}>
+        <div className={classNames('container', styles.heroInner)}>
+          <h1 className={styles.heroTitle}>
+            <Translate id="homepage.hero.title">
+              One live stream. Every protocol.
             </Translate>
+          </h1>
+          <p className={styles.heroSubtitle}>
+            <Translate id="homepage.hero.subtitle">
+              Pure Rust live media server with a zero-copy microkernel for Enhanced RTMP, RTSP, WebRTC, SRT, HTTP-FLV, and LL-HLS.
+            </Translate>
+          </p>
+          <div className={styles.heroAction}>
+            <Link
+              className={styles.primaryButton}
+              to="/docs/getting-started/quickstart"
+            >
+              <Translate id="homepage.hero.quickstart">Quick Start</Translate>
+              <i className="bi bi-arrow-right" />
+            </Link>
           </div>
 
-          <div className={classNames(styles.heroSubtitle2, 'hero__subtitle')}>
-            <Translate>
-              XIU is a simple, secure, convenient and efficient 
-              pure RUST live media framework.
-            </Translate>
-          </div>
-
-          <br/>
-
-          {/* <div className={classNames(styles.commandContainer)}>
-            <CreateTauriApp />
-          </div> */}
-
-          <Link
-            className={classNames('button button--secondary button--lg')}
-            to={'./docs/getting-started/quickstart'}
-          >
-            <Translate>Quick Start</Translate>
-          </Link>
+          <SignalWorkbench />
         </div>
       </header>
 
       <main>
-        <section className="container">
-          <div className={classNames(styles.row)}>
-            <Cards />
-          </div>
-        </section>
-
-        {/* <section className="hero hero--dark">
-          <div className="container">
-            <h1 className={styles.h1}>Features</h1>
-            <div className={styles.row}>
-              <Features />
-            </div>
-
-            <div className={styles.spacer} />
-
-            <h1 className={styles.h1}>Roadmap</h1>
-            <div className={styles.row}>
-              <Roadmap />
-            </div>
-          </div>
-        </section> */}
-
-        {/* <div className={styles.spacer} /> */}
-        {/* <div className="container">
-          <section id="sponsors">
-            <h1 className={styles.h1}>Official Partners</h1>
-            <OfficialPartners />
-          </section>
-
-          <div className={styles.spacer} />
-          <section>
-            <h1 className={styles.h1}>Premium Sponsors</h1>
-            <PremiumSponsors />
-          </section>
-
-          <div className={styles.spacer} />
-          <section>
-            <h1 className={styles.h1}>Sponsors</h1>
-            <Sponsors />
-          </section>
-          <div className={styles.spacer} />
-        </div> */}
+        <CapabilitiesSection />
+        <DeploySection />
+        <SponsorStrip />
       </main>
-    </Layout>)
-
-  // return (
-  //   <div className={styles.hero} data-theme="dark">
-  //     <div className={styles.heroInner}>
-  //       <Heading as="h1" className={styles.heroProjectTagline}>
-  //         <img
-  //           alt={translate({message: 'Docusaurus with Keytar'})}
-  //           className={styles.heroLogo}
-  //           src={useBaseUrl('/img/docusaurus_keytar.svg')}
-  //           width="200"
-  //           height="200"
-  //         />
-  //         <span
-  //           className={styles.heroTitleTextHtml}
-  //           // eslint-disable-next-line react/no-danger
-  //           dangerouslySetInnerHTML={{
-  //             __html: translate({
-  //               id: 'homepage.hero.title',
-  //               message:
-  //                 'Building simple, convenient, efficient, and secure live media service.',
-  //               description:
-  //                 'Home page hero title, can contain simple html tags',
-  //             }),
-  //           }}
-  //         />
-  //       </Heading>
-  //       <div className={styles.indexCtas}>
-  //         <Link className="button button--primary" to="/docs">
-  //           <Translate>Get Started</Translate>
-  //         </Link>
-  //         {/* <Link className="button button--info" to="https://docusaurus.new">
-  //           <Translate>Try a Demo2</Translate>
-  //         </Link> */}
-  //         <span className={styles.indexCtasGitHubButtonWrapper}>
-  //           <iframe
-  //             className={styles.indexCtasGitHubButton}
-  //             src="https://ghbtns.com/github-btn.html?user=harlanc&amp;repo=xiu&amp;type=star&amp;count=true&amp;size=large"
-  //             width={160}
-  //             height={30}
-  //             title="GitHub Stars"
-  //           />
-  //         </span>
-  //       </div>
-  //     </div>
-  //   </div>
-  // );
-  
+    </Layout>
+  )
 }

@@ -136,7 +136,7 @@ async function siteConfig() {
   return {
     title: 'XIU',
     tagline:
-      'Building a Stable, Secure, and Efficient Live Streaming Media Service',
+      'A Pure Rust Live Media Server Powered by a Zero-Copy Microkernel',
     organizationName: 'harlanc',
     projectName: 'harlanc.github.io',
     baseUrl: '/',
@@ -158,12 +158,14 @@ async function siteConfig() {
         respectPrefersColorScheme: true,
       },
       announcementBar: {
+        id: 'xiu_latest_release',
         content:
-          "<b>🚀 The <a id='announcement-link' href='https://github.com/harlanc/xiu/releases/tag/v0.13.0'>XIU v0.13.0</a> has launched!</b>",
-        backgroundColor: 'var(--ifm-color-primary)',
-        textColor: 'var(--ifm-button-color)',
+          "<a id='announcement-link' href='https://github.com/harlanc/xiu/releases/tag/v0.16.0'>XIU v0.16.0</a> is available with Enhanced RTMP v2, Live SRT, CMAF / LL-HLS, and AV1 support.",
+        backgroundColor: '#10141d',
+        textColor: '#e6eaf2',
       },
       navbar: {
+        title: 'XIU',
         hideOnScroll: false,
         logo: {
           alt: 'XIU Logo',
@@ -197,16 +199,7 @@ async function siteConfig() {
             sidebarPath: require.resolve('./sidebars.js'),
             showLastUpdateTime: true,
             editUrl: ({ docPath, versionDocsDirPath }) => {
-              if (docPath === 'api/cli.md') {
-                return 'https://github.com/harlanc/xiu-doc/tree/main/tooling/cli/src'
-              } else if (docPath === 'api/config.md') {
-                return 'https://github.com/harlanc/xiu-doc/edit/main/core/tauri-utils/src/config.rs'
-              } else if (docPath.startsWith('api/js')) {
-                const mod = docPath.split('/').at(-1).split('.')[0]
-                return `https://github.com/harlanc/xiu-doc/edit/main/tooling/api/src/${mod}.ts`
-              } else {
-                return `https://github.com/harlanc/xiu-doc/edit/main/${versionDocsDirPath}/${docPath}`
-              }
+              return `https://github.com/harlanc/harlanc.github.io/edit/main/${versionDocsDirPath}/${docPath}`
             },
             sidebarCollapsible: true,
             versions: {
@@ -272,7 +265,7 @@ async function siteConfig() {
             {
               tagName: 'link',
               rel: 'icon',
-              href: '/meta/favicon-96x96.png',
+              href: '/meta/xiu.png',
             },
             {
               tagName: 'meta',
@@ -282,12 +275,12 @@ async function siteConfig() {
             {
               tagName: 'link',
               rel: 'apple-touch-icon',
-              href: '/meta/favicon-apple-touch-icon.png',
+              href: '/meta/xiu.png',
             },
             {
               tagName: 'meta',
               name: 'msapplication-TileImage',
-              content: '/meta/favicon-144x144.png',
+              content: '/meta/xiu.png',
             },
             {
               tagName: 'link',

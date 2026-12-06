@@ -2,71 +2,75 @@
 sidebar_position: 1
 ---
 
-import Command from '@theme/Command'
+# 鉴权说明
 
-# 鉴权算法介绍
+XIU 支持 **Simple 简单密码鉴权**、**MD5 Token 鉴权** 以及 **Webhook 同步准入鉴权**，全面覆盖 `rtmp`、`rtsp`、`webrtc`、`srt`、`httpflv`、`hls` 全部协议。
 
-xiu提供了一些鉴权算法，包括简单鉴权、MD5鉴权和用户自定义鉴权，关于鉴权的配置参考：[鉴权配置](../configurations/config-file#推拉流鉴权)
+全局密钥配置在 `[auth]` 中，各协议通过 `[<protocol>.auth]` 独立控制推流/拉流鉴权开关与算法。
 
-## 简单鉴权
+## Simple 简单鉴权
 
-配置好password之后在推拉流地址中添加此password串，例如，password做如下配置：
+在 `config.toml` 中配置 `[auth]`：
 
 ```toml
-[authsecret]
-# used for simple authentication
-password = "thisisthepassword"
+[auth]
+password = "pull-or-default-password"
+push_password = "optional-separate-push-password"  # 可选：若不填则推流回退使用 password
+
+[rtmp.auth]
+push_enabled = true
+pull_enabled = true
+algorithm = "simple"
 ```
 
+在推/拉流 URL 中携带 `?token=...` 参数（HTTP 协议如 WHIP/WHEP 亦支持 `Authorization: Bearer <token>` 请求头）：
 
-鉴权成功的推拉流地址为：
+```text
+rtmp://127.0.0.1:1935/live/test?token=optional-separate-push-password
+rtsp://127.0.0.1:5544/live/test?token=pull-or-default-password
+http://127.0.0.1:8080/live/test.flv?token=pull-or-default-password
+http://127.0.0.1:8081/live/test/test.m3u8?token=pull-or-default-password
+http://127.0.0.1:8900/whip?app=live&stream=test&token=optional-separate-push-password
+http://127.0.0.1:8900/whep?app=live&stream=test&token=pull-or-default-password
+```
 
-    rtmp://127.0.0.1:1935/live/test?token=thisisthepassword
-    rtsp://127.0.0.1:5544/live/test?token=thisisthepassword
-    http://127.0.0.1:8080/live/test.flv?token=thisisthepassword
-    http://127.0.0.1:8081/live/test/test.m3u8?token=thisisthepassword
-    http://127.0.0.1:8900/whip?app=live&stream=test&token=thisisthepassword
-    http://127.0.0.1:8900/whep?app=live&stream=test&token=thisisthepassword
+## MD5 鉴权
 
-
-
-## MD5鉴权
-
-首先需要配置好key:
+配置 `[auth].key` 并将对应协议的 `algorithm` 设为 `"md5"`：
 
 ```toml
-[authsecret]
-# used for md5 authentication.  
+[auth]
 key = "md5string"
+
+[rtmp.auth]
+push_enabled = true
+pull_enabled = true
+algorithm = "md5"
 ```
 
-鉴权算法如下：
-    
-    token={md5({key}{stream_name})}
+Token 计算规则为：
 
-比如，推流地址如下：
+```text
+token = md5("{key}{stream_name}")
+```
 
-    rtmp://127.0.0.1:1935/live/test
+例如当 `key = "md5string"` 且 `stream_name = "test"` 时：
 
-stream_name为test，因此鉴权结果为：
+```text
+md5("md5stringtest") = 7c90e1d36795f97972e45f5032c19b4a
+```
 
-    md5("testmd5string") = 3af79b11816b118e497810c9fb69ee65
+携带鉴权参数的推流地址为：
 
-正确的推流地址为：
+```text
+rtmp://127.0.0.1:1935/live/test?token=7c90e1d36795f97972e45f5032c19b4a
+```
 
-    rtmp://127.0.0.1:1935/live/test?token=3af79b11816b118e497810c9fb69ee65
+## 自定义动态鉴权（Webhook + API）
 
+如需结合业务数据库、JWT 或动态权限系统进行鉴权：
 
-:::note
+1. 配置 `[webhooks].on_publish` —— XIU 会在接收推流前**同步**请求该接口，业务端返回非 `2xx` 状态码即可在握手阶段直接拒绝推流。
+2. 如需在直播中途撤销权限，可调用 [HTTP 管理 API](../httpapi/http-api.md#踢出活跃推流) `DELETE /api/streams/{app}/{stream}` 主动踢流。
 
-在线MD5计算工具：[https://www.md5hashgenerator.com/](https://www.md5hashgenerator.com/)
-:::
-
-## 自定义鉴权算法
-
-用户可以使用httpnotify+kickoff client的方式进行鉴权，也就是把推拉流事件告知业务方，业务方把token和相关参数解析出来做推拉流地址的校验，如果校验失败，调用kickoff client踢掉推拉流方。
-
-HTTP-Notify 参考：[http-notify](../httpcallback/http-callback).
-Kickoff client 参考：[http-api](../httpapi/http-api).
-
-
+详见 [Webhooks 回调文档](../httpcallback/http-callback.md)。

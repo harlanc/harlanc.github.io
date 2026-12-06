@@ -2,161 +2,75 @@
 sidebar_position: 1
 ---
 
-import Command from '@theme/Command'
+# Webhooks (HTTP 回调通知)
 
-# HTTP Callback
+XIU 支持在推流、断流、播放、停止播放以及 HLS 切片生成时，向业务后端发送 HTTP `POST` JSON 回调通知。
 
-xiu支持把推拉流事件以HTTP回调的方式告知其它服务，可以用来做一些事情，比如：做鉴权或者在搭建流媒体集群的时候告知业务方一个流在哪台机器上。
+## 配置
 
-## 测试 HTTP-Server
+在 `config.toml` 中配置 `[webhooks]`：
 
-为了测试方便，实现了一个简单的Http-server，编译项目之后，会在debug文件夹下生成一个可执行文件，运行起来即可：
+```toml
+[webhooks]
+enabled = true
+timeout_ms = 3000
+on_publish = "http://127.0.0.1:3001/on_publish"
+on_unpublish = "http://127.0.0.1:3001/on_unpublish"
+on_play = "http://127.0.0.1:3001/on_play"
+on_stop = "http://127.0.0.1:3001/on_stop"
+on_hls = "http://127.0.0.1:3001/on_hls"
+```
+
+## 回调机制说明
+
+| 事件 | 模式 | 行为说明 |
+| :--- | :--- | :--- |
+| `on_publish` | **同步准入校验** | 阻塞推流握手（最长等待 `timeout_ms`）。业务端返回 HTTP `2xx` 允许推流；返回非 `2xx` 或超时将直接拒绝推流。 |
+| `on_unpublish` | 异步通知 | 推流端断开或被 API 踢出（`detail: "kicked"`）时触发。 |
+| `on_play` | 异步通知 | 播放端开始拉流时触发。 |
+| `on_stop` | 异步通知 | 播放端断开连接时触发。 |
+| `on_hls` | 异步通知 | HLS 切片生成完毕时触发（`detail` 为切片路径）。 |
+
+## JSON 请求体格式
+
+### `on_publish`
+
+```json
+{
+  "event": "on_publish",
+  "app": "live",
+  "stream": "test",
+  "protocol": "rtmp",
+  "remote_addr": "127.0.0.1:57792"
+}
+```
+
+### `on_unpublish` / `on_play` / `on_stop` / `on_hls`
+
+```json
+{
+  "event": "on_play",
+  "app": "live",
+  "stream": "test",
+  "protocol": "httpflv",
+  "detail": "127.0.0.1:57196"
+}
+```
+
+```json
+{
+  "event": "on_hls",
+  "app": "live",
+  "stream": "test",
+  "protocol": "hls",
+  "detail": "./live/test/0.ts"
+}
+```
+
+## 本地测试接收服务
+
+为了方便本地联调，XIU 源码内附带了一个简单的回调接收程序（`http-server`），编译后即可直接运行查看收到的 JSON 回调：
 
 ```shell
-xiu/target/debug/http-server
+./target/debug/http-server
 ```
-
-在xiu的配置文件中写上此测试HTTP-Server的地址：[配置](../configurations/config-file#http-通知)。xiu在收到推拉流请求后，会调用此HTTP-Server的接口，把事件的相关信息写在HTTP Body中告知HTTP-server
-
-
-## Http-Callback的Body格式
-
-
-### RTMP推流和停止推流事件
-
-id用于唯一标识一个流。
-
-```json
-{
-    "Publish":{
-        "identifier":{
-            "Rtmp":{
-                "app_name":"live",
-                "stream_name":"test"
-            }
-        },
-        "info":{
-            "id":"17079766549390",
-            "sub_type":"PushRtmp",
-            "notify_info":{
-                "request_url":"rtmp://127.0.0.1:1935/live/test?token=password",
-                "remote_addr":"127.0.0.1:57792"
-            }
-        }
-    }
-}
-```
-
-```json
-{
-    "UnPublish":{
-        "identifier":{
-            "Rtmp":{
-                "app_name":"live",
-                "stream_name":"test"
-            }
-        },
-        "info":{
-            "id":"17079766549390",
-            "sub_type":"PushRtmp",
-            "notify_info":{
-                "request_url":"rtmp://127.0.0.1:1935/live/test?token=password",
-                "remote_addr":"127.0.0.1:57792"
-            }
-        }
-    }
-}
-```
-
-
-### RTMP拉流和停止拉流事件
-
-```json
-{
-    "Subscribe":{
-        "identifier":{
-            "Rtmp":{
-                "app_name":"live",
-                "stream_name":"test"
-            }
-        },
-        "info":{
-            "id":"17079757737089",
-            "sub_type":"PlayerRtmp",
-            "notify_info":{
-                "request_url":"rtmp://127.0.0.1:1935/live/test?token=password",
-                "remote_addr":"127.0.0.1:56938"
-            }
-        }
-    }
-}
-```
-
-```json
-{
-    "UnSubscribe":{
-        "identifier":{
-            "Rtmp":{
-                "app_name":"live",
-                "stream_name":"test"
-            }
-        },
-        "info":{
-            "id":"17079757737089",
-            "sub_type":"PlayerRtmp",
-            "notify_info":{
-                "request_url":"rtmp://127.0.0.1:1935/live/test?token=password",
-                "remote_addr":"127.0.0.1:56938"
-            }
-        }
-    }
-}
-```
-
-### HTTP-FLV拉流和停止拉流事件
-
-```json
-{
-    "Subscribe":{
-        "identifier":{
-            "Rtmp":{
-                "app_name":"live",
-                "stream_name":"test"
-            }
-        },
-        "info":{
-            "id":"17079760463966",
-            "sub_type":"PlayerHttpFlv",
-            "notify_info":{
-                "request_url":"/live/test.flv?token=password",
-                "remote_addr":"127.0.0.1:57196"
-            }
-        }
-    }
-}
-```
-
-```json
-{
-    "UnSubscribe":{
-        "identifier":{
-            "Rtmp":{
-                "app_name":"live",
-                "stream_name":"test"
-            }
-        },
-        "info":{
-            "id":"17079760463966",
-            "sub_type":"PlayerHttpFlv",
-            "notify_info":{
-                "request_url":"/live/test.flv?token=password",
-                "remote_addr":"127.0.0.1:57196"
-            }
-        }
-    }
-}
-```
-
-
-
-

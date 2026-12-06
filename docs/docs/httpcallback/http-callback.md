@@ -2,161 +2,77 @@
 sidebar_position: 1
 ---
 
-import Command from '@theme/Command'
+# Webhooks (HTTP Callbacks)
 
-# HTTP Callback
+XIU sends HTTP `POST` JSON notifications to your backend service on stream lifecycle events.
 
-Xiu supports notifying other services of push-pull stream events via HTTP callback.
+## Configuration
 
-## A HTTP-Server for Testing
+Configure `[webhooks]` in `config.toml`:
 
-For the convenience of testing, a simple HTTP server has been implemented. After compiling the project, an executable file will be generated in the debug folder. Issuing the following command to start the server:
+```toml
+[webhooks]
+enabled = true
+timeout_ms = 3000
+on_publish = "http://127.0.0.1:3001/on_publish"
+on_unpublish = "http://127.0.0.1:3001/on_unpublish"
+on_play = "http://127.0.0.1:3001/on_play"
+on_stop = "http://127.0.0.1:3001/on_stop"
+on_hls = "http://127.0.0.1:3001/on_hls"
+```
+
+## Delivery Semantics
+
+| Event | Mode | Behavior |
+| :--- | :--- | :--- |
+| `on_publish` | **Synchronous admission control** | Blocks the publish handshake up to `timeout_ms`. Returning HTTP `2xx` allows publishing; any non-`2xx` response or timeout immediately rejects the publisher. |
+| `on_unpublish` | Async (fire-and-forget) | Fired when a publisher disconnects or is kicked (`detail: "kicked"`). |
+| `on_play` | Async (fire-and-forget) | Fired when a subscriber starts playing a stream. |
+| `on_stop` | Async (fire-and-forget) | Fired when a subscriber disconnects. |
+| `on_hls` | Async (fire-and-forget) | Fired when an HLS segment is generated (`detail` carries the segment path). |
+
+## JSON Payloads
+
+### `on_publish`
+
+```json
+{
+  "event": "on_publish",
+  "app": "live",
+  "stream": "test",
+  "protocol": "rtmp",
+  "remote_addr": "127.0.0.1:57792"
+}
+```
+
+### `on_unpublish` / `on_play` / `on_stop` / `on_hls`
+
+```json
+{
+  "event": "on_play",
+  "app": "live",
+  "stream": "test",
+  "protocol": "httpflv",
+  "detail": "127.0.0.1:57196"
+}
+```
+
+```json
+{
+  "event": "on_hls",
+  "app": "live",
+  "stream": "test",
+  "protocol": "hls",
+  "detail": "./live/test/0.ts"
+}
+```
+
+## Local Test HTTP Server
+
+For local testing, XIU ships a sample webhook receiver binary (`http-server`). After building the workspace:
 
 ```shell
-xiu/target/debug/http-server
+./target/debug/http-server
 ```
 
-Configure the http server address in the [configuration file](../configurations/config-file#http-notify).After receiving the push/pull stream request, xiu will call the HTTP interface to pass the relevant information.
-
-
-## Body Format
-
-
-### RTMP Pushing Events
-
-The id is used to uniquely identify a stream.
-
-```json
-{
-    "Publish":{
-        "identifier":{
-            "Rtmp":{
-                "app_name":"live",
-                "stream_name":"test"
-            }
-        },
-        "info":{
-            "id":"17079766549390",
-            "sub_type":"PushRtmp",
-            "notify_info":{
-                "request_url":"rtmp://127.0.0.1:1935/live/test?token=password",
-                "remote_addr":"127.0.0.1:57792"
-            }
-        }
-    }
-}
-```
-
-```json
-{
-    "UnPublish":{
-        "identifier":{
-            "Rtmp":{
-                "app_name":"live",
-                "stream_name":"test"
-            }
-        },
-        "info":{
-            "id":"17079766549390",
-            "sub_type":"PushRtmp",
-            "notify_info":{
-                "request_url":"rtmp://127.0.0.1:1935/live/test?token=password",
-                "remote_addr":"127.0.0.1:57792"
-            }
-        }
-    }
-}
-```
-
-
-### RTMP Pulling Events
-
-```json
-{
-    "Subscribe":{
-        "identifier":{
-            "Rtmp":{
-                "app_name":"live",
-                "stream_name":"test"
-            }
-        },
-        "info":{
-            "id":"17079757737089",
-            "sub_type":"PlayerRtmp",
-            "notify_info":{
-                "request_url":"rtmp://127.0.0.1:1935/live/test?token=password",
-                "remote_addr":"127.0.0.1:56938"
-            }
-        }
-    }
-}
-```
-
-```json
-{
-    "UnSubscribe":{
-        "identifier":{
-            "Rtmp":{
-                "app_name":"live",
-                "stream_name":"test"
-            }
-        },
-        "info":{
-            "id":"17079757737089",
-            "sub_type":"PlayerRtmp",
-            "notify_info":{
-                "request_url":"rtmp://127.0.0.1:1935/live/test?token=password",
-                "remote_addr":"127.0.0.1:56938"
-            }
-        }
-    }
-}
-```
-
-### HTTP-FLV Pulling Events
-
-```json
-{
-    "Subscribe":{
-        "identifier":{
-            "Rtmp":{
-                "app_name":"live",
-                "stream_name":"test"
-            }
-        },
-        "info":{
-            "id":"17079760463966",
-            "sub_type":"PlayerHttpFlv",
-            "notify_info":{
-                "request_url":"/live/test.flv?token=password",
-                "remote_addr":"127.0.0.1:57196"
-            }
-        }
-    }
-}
-```
-
-```json
-{
-    "UnSubscribe":{
-        "identifier":{
-            "Rtmp":{
-                "app_name":"live",
-                "stream_name":"test"
-            }
-        },
-        "info":{
-            "id":"17079760463966",
-            "sub_type":"PlayerHttpFlv",
-            "notify_info":{
-                "request_url":"/live/test.flv?token=password",
-                "remote_addr":"127.0.0.1:57196"
-            }
-        }
-    }
-}
-```
-
-
-
-
+Point your `[webhooks]` URLs to the test server to inspect incoming JSON payloads.

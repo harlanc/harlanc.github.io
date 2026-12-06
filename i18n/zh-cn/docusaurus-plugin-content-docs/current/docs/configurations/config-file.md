@@ -2,147 +2,270 @@
 sidebar_position: 2
 ---
 
-import Command from '@theme/Command'
+# 配置文件 (v2 TOML)
 
-# 配置文件
+XIU 使用严格校验的 **v2 TOML** 配置格式（`#[serde(deny_unknown_fields)]`）。任何未知字段或旧版 v1 字段都会在启动时立即报错（Fail-Fast），并且所有 TCP/UDP 监听端口及 HLS TLS 证书会在服务启动前完成同步预绑定与校验。
 
-也可以用配置文件对xiu进行配置，对配置文件的配置项做如下说明：
+:::tip 从 v0.14 及更早版本升级？
+请查阅 [v1 → v2 迁移指南](./migration-v2.md) 查看完整的配置字段与 API 映射对照表。
+:::
 
-## RTMP
+## 完整配置示例
+
+```toml title="config.toml"
+# xiu v2 configuration (StreamKey = "<app>/<stream>")
+
+[rtmp]
+enabled = true
+bind = "0.0.0.0"
+port = 1935
+initial_gops = 1
+ring_capacity = 2048
+
+[rtsp]
+enabled = true
+bind = "0.0.0.0"
+port = 5544
+
+[webrtc]
+enabled = true
+bind = "0.0.0.0"
+port = 8900
+
+[srt]
+enabled = true
+bind = "0.0.0.0"
+port = 9000
+latency_ms = 120
+# passphrase = "optional-10-to-79-char-secret"
+# pbkeylen = 16
+initial_gops = 1
+ring_capacity = 2048
+
+[httpflv]
+enabled = true
+bind = "0.0.0.0"
+port = 8080
+legacy_hevc = false
+
+[hls]
+enabled = true
+bind = "0.0.0.0"
+port = 8081
+variant = "mpegts"       # "mpegts" (默认) | "fmp4" | "low_latency"
+mode = "on_demand"       # "on_demand" | "eager_record"
+idle_timeout_secs = 15
+record = false
+fragment = 2
+part_duration_ms = 200
+live_ts_count = 6
+# tls_cert = "/path/to/fullchain.pem"
+# tls_key  = "/path/to/privkey.pem"
+
+[api]
+enabled = true
+bind = "127.0.0.1"
+port = 8000
+# token = "replace-with-strong-bearer-token"
+
+[webhooks]
+enabled = false
+timeout_ms = 3000
+# on_publish = "http://127.0.0.1:3001/on_publish"
+# on_unpublish = "http://127.0.0.1:3001/on_unpublish"
+# on_play = "http://127.0.0.1:3001/on_play"
+# on_stop = "http://127.0.0.1:3001/on_stop"
+# on_hls = "http://127.0.0.1:3001/on_hls"
+
+[auth]
+key = ""
+password = ""
+# push_password = ""
+
+[log]
+level = "info"
+```
+
+---
+
+## 各配置节详细说明
+
+### `[rtmp]`
 
 ```toml
-#live server configurations
-##########################
-#   RTMP configurations  #
-##########################
 [rtmp]
-enabled = true #打开或者关闭RTMP媒体协议
-port = 1935 #指定RTMP协议监听端口
-gop_num = 0 #指定缓存GOP数量，用于秒开（会增加延迟）
-# pull streams from other server node.
+enabled = true          # 是否启用 RTMP / Enhanced RTMP 服务
+bind = "0.0.0.0"        # 监听网卡 IP（默认 "0.0.0.0"）
+port = 1935             # 监听端口（默认 1935）
+initial_gops = 1        # 新订阅者接入时发送的缓存 GOP 数量，用于秒开（默认 1）
+ring_capacity = 2048    # GopRingBuffer 帧环形缓冲容量（默认 2048）
+
+# 可选：静态回源（本地无流时自动从源站拉流）
 [rtmp.pull]
-enabled = false # 是否开启静态拉取，如果本地没流，则到配置的服务器去拉取此流。
-address = "192.168.0.1" #拉取服务器的地址
-port = 1935 #拉取端口
-# push streams to other server node.
-[[rtmp.push]]
-enabled = false  # 是否开启静态转推，本机收到RTMP推流后，转推到其它节点，支持配置多个远端节点
-address = "localhost" #转推地址
-port = 1936 #转推端口号
+enabled = false
+address = "192.168.0.1"
+port = 1935
+
+# 可选：静态转推（本地收到推流后自动转推到一个或多个远端节点）
 [[rtmp.push]]
 enabled = false
-address = "192.168.0.3"
-port = 1935
-[rtmp.auth] 
-pull_enabled = true #是否开启拉流鉴权
-push_enabled = true  #是否开启推流鉴权
-algorithm = "simple" #设置鉴权方式 支持简单鉴权和MD5鉴权(分别填simple或者md5)
+address = "localhost"
+port = 1936
+
+[rtmp.auth]
+pull_enabled = false
+push_enabled = false
+algorithm = "simple"    # "simple" | "md5"
 ```
- 
 
-
-## RTSP
+### `[rtsp]`
 
 ```toml
-##########################
-#    RTSP configurations  #
-##########################
 [rtsp]
-enabled = false  #打开或者关闭RTSP媒体协议
-port = 445  #指定RTSP协议监听端口
-relay_enabled = true # 可以开启RTSP流转发
-[rtsp.auth] 
-pull_enabled = true #是否开启拉流鉴权
-push_enabled = true  #是否开启推流鉴权
-algorithm = "simple" #设置鉴权方式 支持简单鉴权和MD5鉴权(分别填simple或者md5)
+enabled = true          # 是否启用 RTSP 服务（同时支持 TCP Interleaved 与 UDP）
+bind = "0.0.0.0"
+port = 554              # 默认 554（非 root 用户建议使用 5544）
+
+[rtsp.auth]
+pull_enabled = false
+push_enabled = false
+algorithm = "simple"
 ```
-## WEBRTC(WHIP/WHEP)
+
+### `[webrtc]`
 
 ```toml
-##########################
-#    WebRTC configurations  #
-##########################
 [webrtc]
-enabled = false  #打开或者关闭WHIP/WHEP媒体协议
-port = 8083  #指定WHIP/WHEP协议监听端口
-[webrtc.auth] 
-pull_enabled = true #是否开启拉流鉴权
-push_enabled = true  #是否开启推流鉴权
-algorithm = "simple" #设置鉴权方式 支持简单鉴权和MD5鉴权(分别填simple或者md5)
+enabled = true          # 是否启用 WebRTC WHIP / WHEP 服务
+bind = "0.0.0.0"
+port = 8900             # 默认 8900
+
+[webrtc.auth]
+pull_enabled = false
+push_enabled = false
+algorithm = "simple"
 ```
-## HTTP-FLV
+
+### `[srt]`
 
 ```toml
-##########################
-# HTTPFLV configurations #
-##########################
+[srt]
+enabled = true          # 是否启用纯安全 Rust Live SRT UDP 服务
+bind = "0.0.0.0"
+port = 9000             # 默认 9000
+latency_ms = 120        # TSBPD 直播延迟（毫秒，默认 120）
+passphrase = "my-secret-passphrase" # 可选：AES 加密密钥（10..=79 个字符）
+pbkeylen = 16           # 可选：AES 密钥长度（16=AES-128, 24=AES-192, 32=AES-256）
+max_packet_size = 1500  # 最大 UDP 载荷字节数（默认 1500）
+max_flow_window = 8192  # 最大流控窗口（默认 8192）
+initial_gops = 1        # 新订阅者接入发送的初始 GOP 数（默认 1）
+ring_capacity = 2048    # GopRingBuffer 容量（默认 2048）
+
+[srt.auth]
+pull_enabled = false
+push_enabled = false
+algorithm = "simple"
+```
+
+### `[httpflv]`
+
+```toml
 [httpflv]
-enabled = false  #打开或者关闭HTTP-FLV媒体协议
-port = 8081  #指定协议监听端口
-[httpflv.auth] 
-pull_enabled = true #是否开启拉流鉴权
-algorithm = "simple" #设置鉴权方式 支持简单鉴权和MD5鉴权(分别填simple或者md5)
+enabled = true
+bind = "0.0.0.0"
+port = 8080             # 默认 8080
+legacy_hevc = false     # false（默认）：输出标准 Enhanced FLV ('hvc1')；true：兼容旧版 CodecID=12 (0x1C)
+
+[httpflv.auth]
+pull_enabled = false
+algorithm = "simple"
 ```
-## HLS   
-```toml 
-##########################
-#    HLS configurations  #
-##########################
+
+### `[hls]`
+
+```toml
 [hls]
-enabled = false  #打开或者关闭RTSP媒体协议
-port = 8080  #指定协议监听端口
-need_record = true #是否打开HLS录制
-[hls.auth] 
-pull_enabled = true #是否开启拉流鉴权
-algorithm = "simple" #设置鉴权方式 支持简单鉴权和MD5鉴权(分别填simple或者md5)
+enabled = true
+bind = "0.0.0.0"
+port = 8081             # 默认 8081
+variant = "mpegts"      # "mpegts"（默认）| "fmp4"（CMAF）| "low_latency"（LL-HLS）
+mode = "on_demand"      # "on_demand"（默认，有播放才切片）| "eager_record"（推流即开始切片）
+idle_timeout_secs = 15  # on_demand 模式下无观众后自动回收的超时时间（秒，默认 15）
+record = false          # 是否保留切片并生成点播文件 vod_<stream>.m3u8（开启后自动切换为 eager_record）
+path = "./"             # 可选：HLS 切片输出目录
+fragment = 2            # 目标切片时长（秒，>= 1；low_latency 建议 1..=2）
+part_duration_ms = 200  # LL-HLS 部分分片最小时长（毫秒，范围 100..=1000，且须 < fragment * 1000）
+aof_ratio = 5           # 可选：纯音频流分片时长倍率
+live_ts_count = 6       # 直播 m3u8 滑动窗口保留的切片数（默认 6）
+prefix = ""             # 可选：m3u8 中分片路径的 URL 前缀
+
+# 可选：原生 HTTPS + HTTP/2（启用 ALPN h2 + http/1.1，适配 Safari / iOS LL-HLS 播放）
+# tls_cert 与 tls_key 必须同时配置或同时省略：
+tls_cert = "/path/to/fullchain.pem"
+tls_key = "/path/to/privkey.pem"
+
+[hls.auth]
+pull_enabled = false
+algorithm = "simple"
+
+# 可选：S3 兼容对象存储自动上传（AWS S3、MinIO、Cloudflare R2 等）
+# 启用后自动切换 HLS 为 eager_record 模式
+[hls.s3]
+enabled = false
+bucket = "my-live-bucket"
+region = "us-east-1"
+access_key = "AKIA..."              # 可选：不填则回退使用 AWS 默认凭据链
+secret_key = "..."                  # 可选
+endpoint = "http://127.0.0.1:9000"  # 可选：自定义 S3 兼容 Endpoint
+prefix = "hls/"                     # 可选：存储桶内路径前缀
 ```
-## 日志级别和打印方式
+
+### `[api]`
+
 ```toml
-##########################
-#   LOG configurations   #
-##########################
+[api]
+enabled = true
+bind = "127.0.0.1"      # 默认仅监听本地回环地址，防止未授权访问
+port = 8000             # 默认 8000
+token = "strong-secret" # 可选：Bearer Token（Authorization: Bearer <token>）
+```
+
+:::warning 安全提示
+如果将 `[api]` 绑定到非回环地址（如 `0.0.0.0`）且未设置 `token`，XIU 会在启动时打印警告日志。生产环境请务必配置强 `token` 或将其置于内网/受信任的反向代理之后。
+:::
+
+### `[webhooks]`
+
+```toml
+[webhooks]
+enabled = true
+timeout_ms = 3000                                   # HTTP 请求超时（毫秒，默认 3000）
+on_publish = "http://127.0.0.1:3001/on_publish"     # 同步推流准入校验（非 2xx 直接拒绝推流）
+on_unpublish = "http://127.0.0.1:3001/on_unpublish" # 异步断流通知
+on_play = "http://127.0.0.1:3001/on_play"           # 异步开始播放通知
+on_stop = "http://127.0.0.1:3001/on_stop"           # 异步停止播放通知
+on_hls = "http://127.0.0.1:3001/on_hls"             # 异步 HLS 切片生成通知
+```
+
+### `[auth]`
+
+全局鉴权密钥配置，各协议通过 `[<proto>.auth]` 独立开启推/拉流鉴权。详见 [鉴权说明](../authentication/introduction.md)。
+
+```toml
+[auth]
+key = ""                # md5 算法密钥：md5("{key}{stream_name}")
+password = ""           # simple 算法共享密码（用于拉流，也是推流默认密码）
+push_password = ""      # 可选：simple 算法独立的推流密码（实现推/拉流鉴权分离）
+```
+
+### `[log]`
+
+```toml
 [log]
-level = "info" #配置日志打印级别
+level = "info"          # "trace" | "debug" | "info" | "warn" | "error"
+
 [log.file]
-# write log to file or not（Writing logs to file or console cannot be satisfied at the same time）.
-enabled = false #是否开启打印到日志文件
-rotate = "hour" #[day,hour,minute] ，日志文件分割频率
-path = "./logs" #日志文件保存路径
+enabled = false         # 是否写入轮转日志文件（开启后不再输出到控制台）
+rotate = "hour"         # "day" | "hour" | "minute"
+path = "./logs"
 ```
-## 推拉流鉴权
-
-推拉流鉴权的配置分为两部分，下面是一些共用的配置，每种媒体协议的鉴权可以分别配置，包括推拉流鉴权是否开启以及鉴权算法。[鉴权算法介绍](../authentication/introduction.md)
-
-```toml
-[authsecret]
-# used for md5 authentication.  
-key = "123"
-# used for simple authentication
-password = "456"
-```
-
-## HTTP-API
-
-```toml
-############################
-# HTTP-API configurations  #
-############################
-[httpapi]
-port = 8000 #指定HTTP-API服务监听端口
-```
-
-## HTTP 通知
-
-可以使用此方式通知业务方有关流发布、拉取相关的事件：
-    
- ```toml   
-[httpnotify]
-enabled = true #是否开启HTTP通知
-on_publish = "http://localhost:3001/on_publish" #客户端推流成功调用此HTTP接口
-on_unpublish = "http://localhost:3001/on_unpuslish"  #客户端推流结束调用此HTTP接口
-on_play = "http://localhost:3001/on_play" #客户端拉流成功调用此HTTP接口
-on_stop = "http://localhost:3001/on_stop" #客户端停止拉流成功调用此HTTP接口
-```
-
-
-

@@ -2,67 +2,65 @@
 sidebar_position: 3
 ---
 
-import Command from '@theme/Command'
-
 # RTSP
 
-## FFmpeg推流
+XIU 支持通过 **TCP（Interleaved 模式）** 和 **UDP** 发布与订阅 **H.264 / H.265 / AAC / Opus** 直播流，并基于 `xiu-core` 零拷贝微内核无缝转换为 RTMP、WebRTC（WHEP）、SRT、HTTP-FLV 与 HLS / LL-HLS。
 
-RTSP协议推流支持TCP和UDP模式。
+## 推流
 
-### Over TCP(Interleaved mode)
-
-```shell
-ffmpeg -re -stream_loop -1  -i test.mp4 -c:v copy  -c:a copy  -rtsp_transport tcp -f rtsp "rtsp://127.0.0.1:5544/live/test?token=123"
-```
-
-### Over UDP
+### 基于 TCP 推流（Interleaved 模式）
 
 ```shell
-ffmpeg -re -stream_loop -1  -i test.mp4 -c:v copy  -c:a copy -f rtsp "rtsp://127.0.0.1:5544/live/test?token=123"
+ffmpeg -re -stream_loop -1 -i test.mp4 \
+  -c:v copy -c:a copy \
+  -rtsp_transport tcp \
+  -f rtsp "rtsp://127.0.0.1:5544/live/test"
 ```
 
-:::info 
+### 基于 UDP 推流
 
-参考：[转推RTSP协议流](https://www.ycmds.cc/ffmpeg/ffmpeg/#3%E8%BD%AC%E6%8E%A8rtsp%E5%8D%8F%E8%AE%AE%E6%B5%81)
+```shell
+ffmpeg -re -stream_loop -1 -i test.mp4 \
+  -c:v copy -c:a copy \
+  -f rtsp "rtsp://127.0.0.1:5544/live/test"
+```
 
-:::
+开启鉴权时，在 URL 后追加 `?token=123`。
 
 ## 播放
 
-### 播放Over TCP的RTSP流
+### 基于 TCP 播放
 
 ```shell
-ffplay -rtsp_transport tcp -i "rtsp://127.0.0.1:5544/live/test?token=123"
+ffplay -rtsp_transport tcp -i "rtsp://127.0.0.1:5544/live/test"
 ```
 
-
-### 播放Over UDP的RTSP流
+### 基于 UDP 播放
 
 ```shell
-ffplay -i "rtsp://127.0.0.1:5544/live/test?token=123"
+ffplay -i "rtsp://127.0.0.1:5544/live/test"
 ```
 
-:::info 
+## 拉取远程 RTSP 流（摄像头 / NVR）
 
-参考：[播放RTSP协议流](https://www.ycmds.cc/ffmpeg/ffplay/#%E6%92%AD%E6%94%BErtsp%E5%8D%8F%E8%AE%AE%E6%B5%81)
+你可以通过管理 API 动态将远程 IP 摄像头或上游 RTSP 服务器的流拉取到 XIU，再分发为 RTMP、WebRTC、SRT、HTTP-FLV 或 HLS（v2 配置中无需额外的 `relay_enabled` 开关）。
 
-:::
+1. 确保 `config.toml` 中开启了 `[api]` 及需要输出的目标协议（如 `[hls]`、`[webrtc]`、`[httpflv]`）。
+2. 调用 [HTTP 管理 API](../httpapi/http-api.md#rtsp-拉流转发) 启动拉流任务：
 
+```shell
+curl -X POST http://127.0.0.1:8000/api/relays/rtsp-pull \
+  -H "Content-Type: application/json" \
+  -d '{
+    "id": "cam-01",
+    "app": "live",
+    "stream": "camera1",
+    "server_address": "192.168.1.50:554"
+  }'
+```
 
-## 拉取远端RTSP摄像头流到xiu
+3. 停止拉流任务：
 
-可以拉取远端摄像头的流到xiu server，并且可以转封装成RTMP/HTTP-FLV/HLS。
-
-### 配置
-
-需要打开RTSP的relay开关：
-
-[RTSP配置](../configurations/config-file#rtsp)
-
-如果需要转封装成RTMP/HTTP-FLV/HLS，需要在配置文件中添加协议的相关配置。
-
-### HTTP-API
-
-使用HTTP-API启动和停止拉取任务：[HTTP-API](../httpapi/http-api#拉取摄像头的rtsp流到xiu)
-
+```shell
+curl -X DELETE http://127.0.0.1:8000/api/relays/rtsp-pull/cam-01
+```

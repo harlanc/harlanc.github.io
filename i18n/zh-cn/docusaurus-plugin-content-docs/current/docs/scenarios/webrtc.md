@@ -2,33 +2,41 @@
 sidebar_position: 4
 ---
 
-import Command from '@theme/Command'
+# WebRTC (WHIP / WHEP)
 
-# WEBRTC
+XIU 原生实现了标准的 **WHIP**（WebRTC-HTTP Ingestion Protocol）与 **WHEP**（WebRTC-HTTP Egress Protocol），适用于浏览器与 OBS 的亚秒级低延迟直播场景。
 
-## OBS推流
+## 支持的编解码器与跨协议互通
 
-![Push WHIP](/img/docs/scenarios/webrtc/obs_whip_push.png)
+- **视频**：H.264、H.265、**AV1（AOM AV1 RTP v1.0）**
+- **音频**：Opus、G.711（PCMA / PCMU）
+- **跨协议互通**：
+  - 通过 WHIP 推送的流可直接以 Enhanced RTMP、RTSP、SRT、HTTP-FLV 和 HLS / LL-HLS 播放。
+  - 通过 RTMP、RTSP、SRT 推送的 AAC 音频流，在浏览器通过 WHEP 播放时自动触发按需 **AAC → Opus** 音频转码（默认 `audio-transcode` 特性）。
 
-图片展示的推流配置app name为live，stream name为test，token为123，分别填入到下面提到的播放界面中进行播放。
+## 使用 OBS 通过 WHIP 推流
 
-:::caution
+OBS **30.0+** 原生支持 WHIP 协议。
 
-OBS版本号需要>=3.0
+![OBS WHIP 推流](/img/docs/scenarios/webrtc/obs_whip_push_en.png)
 
-:::
+在 OBS 中选择 **服务 = WHIP**：
+- **服务器（Server）**：`http://127.0.0.1:8900/whip?app=live&stream=test`
+- **Bearer 令牌（Bearer Token）**：开启 `[webrtc.auth]` 时填写鉴权 Token（也可直接通过 URL 参数 `&token=123` 传递）。
 
+## 使用浏览器通过 WHEP 播放
 
+WHEP 播放接口为：
 
-### 播放
+```text
+POST http://127.0.0.1:8900/whep?app=live&stream=test
+```
 
-可以用WHEP协议在网页上播放此直播流，按照如下步骤进行操作:
+可使用内置演示页面快速测试播放：
 
- - 把文件夹xiu/protocol/webrtc/src/clients/下的文件拷贝到同可执行文件xiu同级目录下.
- - 浏览器中打开地址http://localhost:8900(端口号为webrtc协议监听端口)，会出现如下界面：
+1. 将源码 `protocol/webrtc/src/clients/` 目录下的 `index.html` 与 `whep.js` 拷贝到 `xiu` 可执行文件同级目录（官方 Docker 镜像已内置）。
+2. 在浏览器打开 `http://localhost:8900`。
+3. 填入对应的 `app`（`live`）、`stream`（`test`）以及可选 `token`。
+4. 点击 **Start WHEP** 即可实现亚秒级播放。
 
-![Play Whep](/img/docs/scenarios/webrtc/play_whep.png)
-
-填入正确的app name/stream name/token进行播放。
-
-
+![WHEP 播放](/img/docs/scenarios/webrtc/play_whep.png)

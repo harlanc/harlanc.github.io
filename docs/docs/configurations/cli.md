@@ -2,48 +2,54 @@
 sidebar_position: 1
 ---
 
-import Command from '@theme/Command'
-
 # CLI
 
-xiu provides command line parameters to start the service:
+XIU can be configured either via a **v2 TOML configuration file** (`-c`) or directly via **command-line port flags**.
 
-    A secure and easy to use live media server, hope you love it!!!
-    
-    Usage: xiu [OPTIONS] 
-    
-    Options:
-       -c, --config <path>   Specify the xiu server configuration file path.
-       -r, --rtmp <port>     Specify the RTMP listening port(e.g.:1935).
-       -t, --rtsp <port>     Specify the rtsp listening port.(e.g.:554).
-       -w, --webrtc <port>   Specify the whip/whep listening port.(e.g.:8900).
-       -f, --httpflv <port>  Specify the HTTP-FLV listening port(e.g.:8080).
-       -s, --hls <port>      Specify the HLS listening port(e.g.:8081).
-       -l, --log <level>     Specify the log level. [possible values: trace, debug, info, warn, error, debug]
-       -h, --help            Print help
-       -V, --version         Print version
+## Help Output
 
+```text
+A lightweight, zero-copy live media server in pure Rust.
 
-You can write all configuration parameters in a configuration file, and then pass the path of the configuration file to start the service
+Usage: xiu [OPTIONS]
 
-```shell
-./xiu -c configuration_path
+Options:
+  -c, --config <path>   Specify the xiu v2 TOML configuration file path.
+  -r, --rtmp <port>     Specify the RTMP listening port (e.g. 1935).
+  -t, --rtsp <port>     Specify the RTSP listening port (e.g. 554).
+  -w, --webrtc <port>   Specify the WebRTC (WHIP/WHEP) listening port (e.g. 8900).
+  -u, --srt <port>      Specify the SRT UDP listening port (e.g. 9000).
+  -f, --httpflv <port>  Specify the HTTP-FLV listening port (e.g. 8080).
+  -s, --hls <port>      Specify the HLS listening port (e.g. 8081).
+  -a, --api <port>      Specify the loopback management HTTP API port (e.g. 8000).
+  -l, --log <level>     Specify the log level. [possible values: trace, debug, info, warn, error]
+  -h, --help            Print help
+  -V, --version         Print version
 ```
 
-You can also start the service by directly specifying the port number of media protocols:
+## Starting with a Configuration File
+
+For production deployments (auth, TLS, LL-HLS, SRT encryption, webhooks, S3 upload, RTMP cluster relay, etc.), use a v2 `.toml` configuration file:
+
 ```shell
-./xiu -r 1935
+xiu -c /path/to/config.toml
 ```
 
-
-:::info Explanation for the remuxing of media protocols
-
-When remuxing from one protocol to another, both ports need to be opened , then the remuxer can be started automatically.
-For example, if you need to remux from RTSP to RTMP, use the following command line:
-```shell
-./xiu -r 1935 -t 5544
-```
-
+:::caution Mutual Exclusion
+`-c, --config` cannot be combined with individual port flags (`-r`, `-t`, `-w`, `-u`, `-f`, `-s`, `-a`) or `-l`. All settings must live in the TOML file when `-c` is used.
 :::
 
+## Starting with Command-Line Flags
 
+For quick local development and testing, enable only the protocols you need:
+
+```shell
+# Start all protocols + loopback management API
+xiu -r 1935 -t 5544 -w 8900 -u 9000 -f 8080 -s 8081 -a 8000 -l info
+```
+
+:::info Ingress Requirement & Automatic Remuxing
+- When not using `--config`, you must enable **at least one ingress protocol** (`--rtmp`, `--rtsp`, `--webrtc`, or `--srt`).
+- All enabled protocols automatically connect to the shared `xiu-core` hub — for example, running `xiu -r 1935 -u 9000 -s 8081` automatically allows ingesting via RTMP or SRT and playing via RTMP, SRT, or HLS.
+- `--api <port>` always binds to `127.0.0.1:<port>` for safety when started via CLI. To customize `bind` or set a Bearer `token`, use a TOML configuration file.
+:::

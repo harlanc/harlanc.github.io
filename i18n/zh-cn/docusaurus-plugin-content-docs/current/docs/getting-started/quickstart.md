@@ -2,129 +2,122 @@
 sidebar_position: 2
 ---
 
-import DocCardList from '@theme/DocCardList'
-import { useCurrentSidebarCategory } from '@docusaurus/theme-common'
-import { CreateTauriApp } from '@theme/Command'
-
 # 快速开始
 
+## 安装与运行
 
+XIU 提供以下四种安装和运行方式：
 
-## 安装和运行
-有以下几种方式来安装xiu：
- - 直接使用可执行文件
- - 使用Docker image
- - 直接用cargo来安装
- - 源码编译安装
+- 直接下载预编译二进制文件
+- 使用 Docker 镜像运行
+- 使用 `cargo` 安装
+- 从源码编译安装
 
-### 直接使用可执行文件
+### 下载预编译二进制文件
 
-xiu每次发布会编译生成常见平台的可执行文件，可以直接运行在对应的平台上，链接在github发布页面，下载链接：[v0.12.4](https://github.com/harlanc/xiu/releases/tag/v0.12.4).
+每个版本发布时都会在 [GitHub Releases](https://github.com/harlanc/xiu/releases/latest) 页面自动构建 Linux、macOS 和 Windows 的可执行文件，下载解压即可直接运行。
 
-### Docker Image
+### 使用 Docker 镜像
 
-xiu每次发布会制作常见平台的Docker镜像，下载链接：[Docker Image Download](https://hub.docker.com/repository/docker/harlancn/xiu/tags?page=1&ordering=last_updated)
+官方多平台镜像发布在 [Docker Hub](https://hub.docker.com/r/harlancn/xiu/tags)。
 
-使用如下命令拉取镜像包和运行：
-
-```shell
-docker run -d -it --net=host --name xiu --privileged=true  harlancn/xiu:latest /app/start.sh /app/config.toml 
-```
-
-服务启动会默认把日志文件打印到如下目录：
-
-    /app/logs
-可以把此文件夹挂载到宿主机上，方便查看日志，如需挂载，使用如下命令(把$your_own_local_full_path替换成你自己的目录)：
+使用内置默认配置运行：
 
 ```shell
-docker run -d -it --net=host --name xiu --privileged=true -v $your_own_local_full_path:/app/logs  harlancn/xiu:latest /app/start.sh /app/config.toml 
+docker run -d -it --net=host --name xiu harlancn/xiu:latest /app/start.sh /app/config.toml
 ```
 
-如果需要更改配置，进入到Docker内部，编辑config.toml并重启Docker生效，进入Docker内部：
+挂载自定义的 v2 `config.toml` 与宿主机日志目录：
 
 ```shell
-docker exec -it xiu bash
+docker run -d -it --net=host --name xiu \
+  -v /path/to/your/config.toml:/app/config.toml \
+  -v /path/to/your/logs:/app/logs \
+  harlancn/xiu:latest /app/start.sh /app/config.toml
 ```
 
-重启Docker:
-```shell
-docker restart xiu
-```
+### 使用 Cargo 安装
 
-:::info 
-
-Docker相关命令，参考：[Docker基本命令](https://www.ycmds.cc/docker/#1%E5%9F%BA%E6%9C%AC%E5%91%BD%E4%BB%A4)
-
-:::
-
-### 用cargo命令安装
-
-执行下面的命令来安装xiu:
 ```shell
 cargo install xiu
 ```
-    
-执行下面的命令来查看帮助信息:
+
+:::tip 音频转码特性说明
+默认编译启用了 `audio-transcode` 特性，用于在 WebRTC 与 RTMP / RTSP / SRT / HTTP-FLV / HLS 之间自动进行按需 Opus ↔ AAC 音频转码。
+
+如果不需要音频转码（免除 `libopus` / `fdk-aac` 依赖），可使用精简参数安装：
+
+```shell
+cargo install xiu --no-default-features --features std
+```
+:::
+
+查看命令行帮助信息：
+
 ```shell
 xiu -h
 ```
 
-打印如下信息：
+```text
+A lightweight, zero-copy live media server in pure Rust.
 
-    A secure and easy to use live media server, hope you love it!!!
-    
-    Usage: xiu [OPTIONS] 
-    
-    Options:
-       -c, --config <path>   Specify the xiu server configuration file path.
-       -r, --rtmp <port>     Specify the RTMP listening port(e.g.:1935).
-       -t, --rtsp <port>     Specify the rtsp listening port.(e.g.:554).
-       -w, --webrtc <port>   Specify the whip/whep listening port.(e.g.:8900).
-       -f, --httpflv <port>  Specify the HTTP-FLV listening port(e.g.:8080).
-       -s, --hls <port>      Specify the HLS listening port(e.g.:8081).
-       -l, --log <level>     Specify the log level. [possible values: trace, debug, info, warn, error, debug]
-       -h, --help            Print help
-       -V, --version         Print version
+Usage: xiu [OPTIONS]
 
-    
-### 源码编译安装
+Options:
+  -c, --config <path>   Specify the xiu v2 TOML configuration file path.
+  -r, --rtmp <port>     Specify the RTMP listening port (e.g. 1935).
+  -t, --rtsp <port>     Specify the RTSP listening port (e.g. 554).
+  -w, --webrtc <port>   Specify the WebRTC (WHIP/WHEP) listening port (e.g. 8900).
+  -u, --srt <port>      Specify the SRT UDP listening port (e.g. 9000).
+  -f, --httpflv <port>  Specify the HTTP-FLV listening port (e.g. 8080).
+  -s, --hls <port>      Specify the HLS listening port (e.g. 8081).
+  -a, --api <port>      Specify the loopback management HTTP API port (e.g. 8000).
+  -l, --log <level>     Specify the log level. [possible values: trace, debug, info, warn, error]
+  -h, --help            Print help
+  -V, --version         Print version
+```
 
-#### 克隆 Xiu
+### 从源码编译
+
 ```shell
 git clone https://github.com/harlanc/xiu.git
-```
- Checkout最新发布的版本代码：
-
-```shell 
-git checkout tags/<tag_name> -b <branch_name>
-```
-    
-#### 编译
-
-目前master分支代码默认使用本地引用的工程文件，可以直接编译：
-```shell
-make build
-```
-或者
-```shell
-cargo build
+cd xiu
+cargo build --release
 ```
 
-:::note
-
-为了编译方便，把cargo相关的编译命令封装到了makeflie中，同时把本地引用的工程文件和线上的工程文件做了备份。
-
-使用下面的命令应用本地工程文件：
-```shell
-make local && make build
-```
-
-:::
-
-#### 运行
+也可以直接使用仓库内的 `Makefile`：
 
 ```shell
-cd ./xiu/target/release or ./xiu/target/debug
-./xiu -h
+make
 ```
 
+编译产物位于 `./target/release/xiu`。
+
+## 30 秒跑通第一路直播流
+
+1. **启动 XIU**（同时开启所有常用协议与管理 API）：
+
+```shell
+xiu -r 1935 -t 5544 -w 8900 -u 9000 -f 8080 -s 8081 -a 8000 -l info
+```
+
+2. **推流测试**（以 FFmpeg RTMP 推流为例）：
+
+```shell
+ffmpeg -re -stream_loop -1 -i test.mp4 -c:v copy -c:a copy -f flv rtmp://127.0.0.1:1935/live/test
+```
+
+3. **使用任意协议播放同一路流**：
+
+```shell
+# RTMP
+ffplay -i rtmp://127.0.0.1:1935/live/test
+# RTSP
+ffplay -rtsp_transport tcp -i rtsp://127.0.0.1:5544/live/test
+# SRT
+ffplay -i "srt://127.0.0.1:9000?streamid=#!::r=live/test,m=request"
+# HTTP-FLV
+ffplay -i http://127.0.0.1:8080/live/test.flv
+# HLS
+ffplay -i http://127.0.0.1:8081/live/test/test.m3u8
+```

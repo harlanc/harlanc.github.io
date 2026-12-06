@@ -2,133 +2,126 @@
 sidebar_position: 2
 ---
 
-import DocCardList from '@theme/DocCardList'
-import { useCurrentSidebarCategory } from '@docusaurus/theme-common'
-import { CreateTauriApp } from '@theme/Command'
-
 # Quick Start
 
-
-
 ## Install and Run
-There are several ways to install xiu:
- 
- - Using binary files directly
- - Install with Docker image
- - Install with cargo
- - Build from source
 
+There are four ways to install and run XIU:
 
-### Using binary files directly
+- Download pre-built binaries
+- Run with Docker
+- Install with `cargo`
+- Build from source
 
-Xiu compiles and generates binary files for common platforms in each release, which are placed on the GitHub release page. These files can be run directly on the corresponding platforms. Download Link: [v0.12.4](https://github.com/harlanc/xiu/releases/tag/v0.12.4).
+### Download Pre-Built Binaries
 
-### Install with Docker image
+Pre-built binaries for Linux, macOS, and Windows are published on the [GitHub Releases](https://github.com/harlanc/xiu/releases/latest) page. Download the archive for your platform, extract it, and run `xiu` directly.
 
-For each release, xiu also builds Docker images for common platforms, and the download links: [Docker Image Download](https://hub.docker.com/repository/docker/harlancn/xiu/tags?page=1&ordering=last_updated).
+### Run with Docker
 
-Use the follow command to pull the docker image and run ：
+Official multi-platform Docker images are published on [Docker Hub](https://hub.docker.com/r/harlancn/xiu/tags).
 
-```shell
-docker run -d -it --net=host --name xiu --privileged=true  harlancn/xiu:latest /app/start.sh /app/config.toml 
-```
-
-After the service starts, log files will be saved to the following directory defaultly:
-
-    /app/logs
-
-You can mount this folder to the host machine for easier viewing logs. If you need , use the following command (replace $your_own_local_full_path with your own directory):
+Pull and run with the built-in config:
 
 ```shell
-docker run -d -it --net=host --name xiu --privileged=true -v $your_own_local_full_path:/app/logs  harlancn/xiu:latest /app/start.sh /app/config.toml 
+docker run -d -it --net=host --name xiu harlancn/xiu:latest /app/start.sh /app/config.toml
 ```
 
-And if you need to modify the configurations, enter the Docker container, edit config.toml, and restart Docker for the changes to take effect. To enter the Docker container:
+To persist logs or mount your own v2 `config.toml`:
 
 ```shell
-docker exec -it xiu bash
+docker run -d -it --net=host --name xiu \
+  -v /path/to/your/config.toml:/app/config.toml \
+  -v /path/to/your/logs:/app/logs \
+  harlancn/xiu:latest /app/start.sh /app/config.toml
 ```
 
-Use the following command to restart Docker :
-```shell
-docker restart xiu
-```
+### Install with Cargo
 
-:::info 
+Install the latest release from crates.io:
 
-Docker-related commands, reference: [Basic Docker Commands](https://www.ycmds.cc/en/docker/#1basic-commands)
-
-:::
-
-### Install with cargo 
-
-Issue the following command to install xiu:
 ```shell
 cargo install xiu
 ```
-    
-Issue the following command to view help information:
+
+:::tip Audio Transcoding Feature
+By default, `xiu` is built with the `audio-transcode` feature enabled, which provides automatic on-demand Opus ↔ AAC transcoding across WebRTC and RTMP/RTSP/SRT/HTTP-FLV/HLS.
+
+If you want a minimal build without audio transcoding dependencies (no `libopus` / `fdk-aac`), install with:
+
+```shell
+cargo install xiu --no-default-features --features std
+```
+:::
+
+Check the CLI help:
+
 ```shell
 xiu -h
 ```
 
-Print the following information:
+```text
+A lightweight, zero-copy live media server in pure Rust.
 
-    A secure and easy to use live media server, hope you love it!!!
-    
-    Usage: xiu [OPTIONS] 
-    
-    Options:
-       -c, --config <path>   Specify the xiu server configuration file path.
-       -r, --rtmp <port>     Specify the RTMP listening port(e.g.:1935).
-       -t, --rtsp <port>     Specify the rtsp listening port.(e.g.:554).
-       -w, --webrtc <port>   Specify the whip/whep listening port.(e.g.:8900).
-       -f, --httpflv <port>  Specify the HTTP-FLV listening port(e.g.:8080).
-       -s, --hls <port>      Specify the HLS listening port(e.g.:8081).
-       -l, --log <level>     Specify the log level. [possible values: trace, debug, info, warn, error, debug]
-       -h, --help            Print help
-       -V, --version         Print version
+Usage: xiu [OPTIONS]
 
-    
-### Build from source
+Options:
+  -c, --config <path>   Specify the xiu v2 TOML configuration file path.
+  -r, --rtmp <port>     Specify the RTMP listening port (e.g. 1935).
+  -t, --rtsp <port>     Specify the RTSP listening port (e.g. 554).
+  -w, --webrtc <port>   Specify the WebRTC (WHIP/WHEP) listening port (e.g. 8900).
+  -u, --srt <port>      Specify the SRT UDP listening port (e.g. 9000).
+  -f, --httpflv <port>  Specify the HTTP-FLV listening port (e.g. 8080).
+  -s, --hls <port>      Specify the HLS listening port (e.g. 8081).
+  -a, --api <port>      Specify the loopback management HTTP API port (e.g. 8000).
+  -l, --log <level>     Specify the log level. [possible values: trace, debug, info, warn, error]
+  -h, --help            Print help
+  -V, --version         Print version
+```
 
-#### Clone Xiu
+### Build from Source
+
+Clone the repository and compile in release mode:
+
 ```shell
 git clone https://github.com/harlanc/xiu.git
-```
- checkout the latest code：
-
-```shell 
-git checkout tags/<tag_name> -b <branch_name>
-```
-    
-#### Compile
-
-Currently, the master branch uses locally referenced project files by default and can be compiled directly:
-```shell
-make build
-```
-or
-```shell
-cargo build
+cd xiu
+cargo build --release
 ```
 
-:::note
-
-For the convenience of compilation, the cargo-related compilation commands are encapsulated into makeflie, and the locally referenced project files and online project files are backed up.
-
-
-Issue the following command to apply the local project files:
-```shell
-make local && make build
-```
-
-:::
-
-#### Run
+Or use the provided `Makefile`:
 
 ```shell
-cd ./xiu/target/release or ./xiu/target/debug
-./xiu -h
+make
 ```
 
+The compiled binary is located at `./target/release/xiu`.
+
+## First Live Stream in 30 Seconds
+
+1. **Start XIU** with all common protocols enabled:
+
+```shell
+xiu -r 1935 -t 5544 -w 8900 -u 9000 -f 8080 -s 8081 -a 8000 -l info
+```
+
+2. **Publish a test stream** (e.g. via RTMP with FFmpeg):
+
+```shell
+ffmpeg -re -stream_loop -1 -i test.mp4 -c:v copy -c:a copy -f flv rtmp://127.0.0.1:1935/live/test
+```
+
+3. **Play the same stream** via any protocol:
+
+```shell
+# RTMP
+ffplay -i rtmp://127.0.0.1:1935/live/test
+# RTSP
+ffplay -rtsp_transport tcp -i rtsp://127.0.0.1:5544/live/test
+# SRT
+ffplay -i "srt://127.0.0.1:9000?streamid=#!::r=live/test,m=request"
+# HTTP-FLV
+ffplay -i http://127.0.0.1:8080/live/test.flv
+# HLS
+ffplay -i http://127.0.0.1:8081/live/test/test.m3u8
+```

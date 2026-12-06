@@ -1,461 +1,213 @@
 ---
-sidebar_position: 2
+sidebar_position: 1
 ---
 
-import Command from '@theme/Command'
+# HTTP 管理 API 与 Prometheus 监控
 
-# HTTP API
+XIU 提供非阻塞的 RESTful 管理 HTTP API，并内置 **Prometheus `/metrics`** 指标导出接口。
 
-可以在配置文件中配置服务的监听端口: [配置端口](../configurations/config-file#http-api)
+在 `config.toml` 中配置 `[api]`（详见 [配置文件](../configurations/config-file.md#api)），或在命令行使用 `-a 8000` 开启。
 
-## 查询实时流信息
+```toml
+[api]
+enabled = true
+bind = "127.0.0.1"
+port = 8000
+token = "replace-with-strong-bearer-token"
+```
 
-xiu对流的音视频信息做了一些统计工作，例如：视频分辨率、码率、帧率等，音频码率、采样率等（目前只支持RTMP/HTTP-FLV协议）。可以使用下面的接口进行查询：
+## 鉴权方式
 
-### 查询全量数据
+当配置了 `[api].token` 时，**所有接口**均需要携带 Bearer Token（常量时间比对校验）：
 
 ```shell
-curl http://localhost:8000/api/query_whole_streams
+curl -H "Authorization: Bearer replace-with-strong-bearer-token" \
+  http://127.0.0.1:8000/api/streams
 ```
-查询结果如下：
+
+未携带或 Token 错误时返回 `401 Unauthorized` 与 `WWW-Authenticate: Bearer`。
+
+---
+
+## 接口列表
+
+### 健康检查
+
+```shell
+curl http://127.0.0.1:8000/healthz
+```
+
+响应（`200 OK`）：
+
+```json
+{ "status": "ok" }
+```
+
+---
+
+### 查询所有活跃流
+
+返回全局统计信息及所有活跃流快照。支持可选查询参数 `?top=N`（按观众数和入流字节数降序取 Top N）和 `?app=<app>` 过滤。
+
+```shell
+curl "http://127.0.0.1:8000/api/streams?top=10&app=live"
+```
+
+响应（`200 OK`）：
 
 ```json
 {
-    "error_code": 0,
-    "desp": "succ",
-    "data": [
-        {
-            "publisher": {
-                "id": "17105457865882",
-                "start_time": "2024-03-16T07:36:26.337103+08:00",
-                "identifier": {
-                    "rtmp": {
-                        "app_name": "live",
-                        "stream_name": "source1"
-                    }
-                },
-                "remote_address": "127.0.0.1:55687",
-                "audio": {
-                    "bitrate(kbits/s)": 128,
-                    "channels": 2,
-                    "profile": "LC",
-                    "samplerate": 44100,
-                    "sound_format": "AAC"
-                },
-                "video": {
-                    "bitrate(kbits/s)": 1802,
-                    "codec": "H264",
-                    "frame_rate": 20,
-                    "gop": 60,
-                    "height": 1280,
-                    "level": "3.0",
-                    "profile": "Main",
-                    "width": 720
-                },
-                "recv_bitrate(kbits/s)": 1802
-            },
-            "subscriber_count": 0,
-            "subscribers": {
-
-            },
-            "total_recv_bytes": 22674195,
-            "total_send_bytes": 0
-        },
-        {
-            //发布者信息
-            "publisher": {
-                //uuid
-                "id": "17105458011883",
-                //推流开始时间
-                "start_time": "2024-03-16T07:36:41.109177+08:00",
-                //流标识信息
-                "identifier": {
-                    "rtmp": {
-                        "app_name": "live",
-                        "stream_name": "source"
-                    }
-                },
-                //对端的ip和端口号信息
-                "remote_address": "127.0.0.1:55764",
-                //流的音频信息
-                "audio": {
-                    "bitrate(kbits/s)": 128,
-                    "channels": 2,
-                    "profile": "LC",
-                    "samplerate": 44100,
-                    "sound_format": "AAC"
-                },
-                //流的视频信息
-                "video": {
-                    "bitrate(kbits/s)": 1814,
-                    "codec": "H264",
-                    "frame_rate": 20,
-                    "gop": 60,
-                    "height": 1280,
-                    "level": "3.0",
-                    "profile": "Main",
-                    "width": 720
-                },
-                "recv_bitrate(kbits/s)": 1814
-            },
-            //流订阅者数量
-            "subscriber_count": 2,
-            //流订阅者信息
-            "subscribers": {
-                "17105458497472": {
-                    //uuid
-                    "id": "17105458497472",
-                    //对端的ip和端口号信息
-                    "remote_address": "127.0.0.1:56450",
-                    //服务端发送给客户端的码率
-                    "send_bitrate(kbits/s)": 1943,
-                    //开始拉流时间
-                    "start_time": "2024-03-16T07:37:29.034025+08:00",
-                    //订阅类型
-                    "sub_type": "PlayerRtmp",
-                    //从开始拉流到查询时间点总的数据发送量
-                    "total_send_bytes(kbits/s)": 6616470
-                },
-                "17105458720121": {
-                    "id": "17105458720121",
-                    "remote_address": "127.0.0.1:56583",
-                    "send_bitrate(kbits/s)": 2362,
-                    "start_time": "2024-03-16T07:37:52.999917+08:00",
-                    "sub_type": "PlayerHttpFlv",
-                    "total_send_bytes(kbits/s)": 1524128
-                }
-            },
-            //从推流开始到当前查询时间，收到的所有数据量
-            "total_recv_bytes": 18823366,
-            //从推流开始到当前查询时间，发送给所有订阅者的数据总量
-            "total_send_bytes": 8762803
-        }
-    ]
+  "stats": {
+    "active_streams": 1,
+    "active_subscribers": 3,
+    "publishes_total": 4,
+    "kicks_total": 0
+  },
+  "streams": [
+    {
+      "app": "live",
+      "stream": "test",
+      "generation": 1,
+      "source_protocol": "rtmp",
+      "uptime_ms": 42180,
+      "readers": 3,
+      "in_bytes": 12451840,
+      "in_frames": 2530,
+      "out_bytes": 37355520,
+      "out_frames": 7590,
+      "video": {
+        "codec": "h264",
+        "width": 1280,
+        "height": 720
+      },
+      "audio": {
+        "codec": "aac",
+        "sample_rate": 48000,
+        "channels": 2
+      },
+      "aac_bridge_active": false,
+      "opus_bridge_active": true
+    }
+  ]
 }
 ```
 
-按照流的观众观看数量查询topN：
+---
 
+### 查询单路流详情
 
 ```shell
-http://localhost:8000/api/query_whole_streams?top=1
+curl http://127.0.0.1:8000/api/streams/live/test
 ```
+
+流存在时返回 `200 OK`（单个 `StreamSnapshot` 对象），不存在时返回 `404 Not Found`。
+
+---
+
+### 踢出活跃推流
+
+主动断开推流端并关闭该流的环形缓冲区，同时触发 `on_unpublish` Webhook（`"detail": "kicked"`）。
+
+```shell
+curl -X DELETE http://127.0.0.1:8000/api/streams/live/test
+```
+
+响应（`200 OK`）：
 
 ```json
 {
-    "error_code": 0,
-    "desp": "succ",
-    "data": [
-        {
-            "publisher": {
-                "audio": {
-                    "bitrate(kbits/s)": 128,
-                    "channels": 2,
-                    "profile": "LC",
-                    "samplerate": 44100,
-                    "sound_format": "AAC"
-                },
-                "id": "17105458011883",
-                "identifier": {
-                    "rtmp": {
-                        "app_name": "live",
-                        "stream_name": "source"
-                    }
-                },
-                "recv_bitrate(kbits/s)": 1948,
-                "remote_address": "127.0.0.1:55764",
-                "start_time": "2024-03-16T07:36:41.109177+08:00",
-                "video": {
-                    "bitrate(kbits/s)": 1948,
-                    "codec": "H264",
-                    "frame_rate": 20,
-                    "gop": 60,
-                    "height": 1280,
-                    "level": "3.0",
-                    "profile": "Main",
-                    "width": 720
-                }
-            },
-            "subscriber_count": 2,
-            "subscribers": {
-                "17105458497472": {
-                    "id": "17105458497472",
-                    "remote_address": "127.0.0.1:56450",
-                    "send_bitrate(kbits/s)": 2076,
-                    "start_time": "2024-03-16T07:37:29.034025+08:00",
-                    "sub_type": "PlayerRtmp",
-                    "total_send_bytes(kbits/s)": 74392348
-                },
-                "17105458720121": {
-                    "id": "17105458720121",
-                    "remote_address": "127.0.0.1:56583",
-                    "send_bitrate(kbits/s)": 2076,
-                    "start_time": "2024-03-16T07:37:52.999917+08:00",
-                    "sub_type": "PlayerHttpFlv",
-                    "total_send_bytes(kbits/s)": 69300006
-                }
-            },
-            "total_recv_bytes": 91712283,
-            "total_send_bytes": 154540637
-        }
-    ]
+  "kicked": true,
+  "app": "live",
+  "stream": "test"
 }
 ```
 
-### 查询特定用户的数据
+---
 
-支持两个参数，identifier和uuid，identifer是比必填项，uuid可选。
+### RTSP 拉流转发
 
-如果只指定identifer，会返回这个流的所有信息：
+#### 查询所有活跃 RTSP 拉流任务
 
 ```shell
-curl -X POST -H "Content-Type: application/json" -d '{
-     "identifier": {
-                "rtmp": {
-                    "app_name": "live",
-                    "stream_name": "source"
-                }
-            }
-}' http://localhost:8000/api/query_stream
+curl http://127.0.0.1:8000/api/relays/rtsp-pull
 ```
 
+响应（`200 OK`，`server_address` 中内嵌的 `user:password@` 凭据和 `?query` 参数会自动脱敏）：
 
 ```json
 {
-    "error_code": 0,
-    "desp": "succ",
-    "data": [
-        {
-            "publisher": {
-                "audio": {
-                    "bitrate(kbits/s)": 128,
-                    "channels": 2,
-                    "profile": "LC",
-                    "samplerate": 44100,
-                    "sound_format": "AAC"
-                },
-                "id": "17105458011883",
-                "identifier": {
-                    "rtmp": {
-                        "app_name": "live",
-                        "stream_name": "source"
-                    }
-                },
-                "recv_bitrate(kbits/s)": 1948,
-                "remote_address": "127.0.0.1:55764",
-                "start_time": "2024-03-16T07:36:41.109177+08:00",
-                "video": {
-                    "bitrate(kbits/s)": 1948,
-                    "codec": "H264",
-                    "frame_rate": 20,
-                    "gop": 60,
-                    "height": 1280,
-                    "level": "3.0",
-                    "profile": "Main",
-                    "width": 720
-                }
-            },
-            "subscriber_count": 2,
-            "subscribers": {
-                "17105458497472": {
-                    "id": "17105458497472",
-                    "remote_address": "127.0.0.1:56450",
-                    "send_bitrate(kbits/s)": 2076,
-                    "start_time": "2024-03-16T07:37:29.034025+08:00",
-                    "sub_type": "PlayerRtmp",
-                    "total_send_bytes(kbits/s)": 74392348
-                },
-                "17105458720121": {
-                    "id": "17105458720121",
-                    "remote_address": "127.0.0.1:56583",
-                    "send_bitrate(kbits/s)": 2076,
-                    "start_time": "2024-03-16T07:37:52.999917+08:00",
-                    "sub_type": "PlayerHttpFlv",
-                    "total_send_bytes(kbits/s)": 69300006
-                }
-            },
-            "total_recv_bytes": 91712283,
-            "total_send_bytes": 154540637
-        }
-    ]
+  "relays": [
+    {
+      "id": "cam-01",
+      "app": "live",
+      "stream": "camera1",
+      "server_address": "192.168.1.50:554"
+    }
+  ]
 }
 ```
 
-如果同时指定identifier和subscriber的uuid，则只保留指定subscriber的信息，其他subscriber的信息被过滤掉：
+#### 启动 RTSP 拉流任务
 
 ```shell
-curl -X POST -H "Content-Type: application/json" -d '{
-     "identifier": {
-                "rtmp": {
-                    "app_name": "live",
-                    "stream_name": "source"
-                }
-            },
-     "uuid": "17105458497472"
-}' http://localhost:8000/api/query_stream
+curl -X POST http://127.0.0.1:8000/api/relays/rtsp-pull \
+  -H "Content-Type: application/json" \
+  -d '{
+    "id": "cam-01",
+    "app": "live",
+    "stream": "camera1",
+    "server_address": "192.168.1.50:554"
+  }'
 ```
+
+响应（`201 Created`）：
 
 ```json
 {
-    "error_code": 0,
-    "desp": "succ",
-    "data": [
-        {
-            "publisher": {
-                "audio": {
-                    "bitrate(kbits/s)": 127,
-                    "channels": 2,
-                    "profile": "LC",
-                    "samplerate": 44100,
-                    "sound_format": "AAC"
-                },
-                "id": "17105458011883",
-                "identifier": {
-                    "rtmp": {
-                        "app_name": "live",
-                        "stream_name": "source"
-                    }
-                },
-                "recv_bitrate(kbits/s)": 1782,
-                "remote_address": "127.0.0.1:55764",
-                "start_time": "2024-03-16T07:36:41.109177+08:00",
-                "video": {
-                    "bitrate(kbits/s)": 1782,
-                    "codec": "H264",
-                    "frame_rate": 20,
-                    "gop": 60,
-                    "height": 1280,
-                    "level": "3.0",
-                    "profile": "Main",
-                    "width": 720
-                }
-            },
-            "subscriber_count": 2,
-            "subscribers": {
-                "17105458497472": {
-                    "id": "17105458497472",
-                    "remote_address": "127.0.0.1:56450",
-                    "send_bitrate(kbits/s)": 1910,
-                    "start_time": "2024-03-16T07:37:29.034025+08:00",
-                    "sub_type": "PlayerRtmp",
-                    "total_send_bytes(kbits/s)": 219407398
-                }
-            },
-            "total_recv_bytes": 247625063,
-            "total_send_bytes": 466366197
-        }
-    ]
+  "id": "cam-01",
+  "app": "live",
+  "stream": "camera1",
+  "status": "started"
 }
 ```
 
-如果同时指定identifier和publisher的uuid，会把所有subscriber的信息过滤掉：
+如果相同 `id` 的任务已存在，返回 `409 Conflict`。
+
+#### 停止 RTSP 拉流任务
+
 ```shell
-curl -X POST -H "Content-Type: application/json" -d '{
-     "identifier": {
-                "rtmp": {
-                    "app_name": "live",
-                    "stream_name": "source"
-                }
-            },
-     "uuid": "17105458011883"
-}' http://localhost:8000/api/query_stream
+curl -X DELETE http://127.0.0.1:8000/api/relays/rtsp-pull/cam-01
 ```
+
+响应（`200 OK`）：
 
 ```json
 {
-    "error_code": 0,
-    "desp": "succ",
-    "data": [
-        {
-            "publisher": {
-                "audio": {
-                    "bitrate(kbits/s)": 128,
-                    "channels": 2,
-                    "profile": "LC",
-                    "samplerate": 44100,
-                    "sound_format": "AAC"
-                },
-                "id": "17105458011883",
-                "identifier": {
-                    "rtmp": {
-                        "app_name": "live",
-                        "stream_name": "source"
-                    }
-                },
-                "recv_bitrate(kbits/s)": 1835,
-                "remote_address": "127.0.0.1:55764",
-                "start_time": "2024-03-16T07:36:41.109177+08:00",
-                "video": {
-                    "bitrate(kbits/s)": 1835,
-                    "codec": "H264",
-                    "frame_rate": 20,
-                    "gop": 60,
-                    "height": 1280,
-                    "level": "3.0",
-                    "profile": "Main",
-                    "width": 720
-                }
-            },
-            "subscriber_count": 2,
-            "subscribers": {
-
-            },
-            "total_recv_bytes": 311877631,
-            "total_send_bytes": 594871333
-        }
-    ]
+  "stopped": true,
+  "id": "cam-01"
 }
 ```
 
-## 剔除用户
+---
 
-业务端可以将非法推拉流用户进行剔除，使用如下接口：
+## Prometheus 监控指标（`GET /metrics`）
 
-
-```shell
-curl -X POST -H "Content-Type: application/json" -d '{"id": "17079922471661"}' http://localhost:8000/kick_off_client
-```
-
-## 拉取摄像头的RTSP流到xiu
-
-### 启动拉取任务
-
-xiu可以把远端的RTSP server上的RTSP流拉取到本地，并发布，观众观看此流、或者可以转封装到RTMP/HTTP-FLV/HLS。
+XIU 原生导出 Prometheus 文本格式指标（`text/plain; version=0.0.4`）：
 
 ```shell
-curl -X POST -H "Content-Type: application/json" -d '{
-     "id" : "123",
-     "identifier": {
-                "rtsp": {
-                   "stream_path": "live/test"
-                }
-            },
-      "server_address":"localhost:5544",
-      "relay_type":"Pull"
-}' http://localhost:8000/api/start_relay_stream
-```
-- id：id为任务ID，需要保证此ID唯一，因为任务停止需要使用此ID。
--  identifier: 流标识符。
--  server\_address：RTSP流从这个地址拉取RTSP流。例如：如果RTSP播放地址为 rtsp://localhost:5544/live/test ，则 server\_address为 localhost:5544，identifier中的stream\_path 为 live/test
--  relay_type：因为是拉取RTSP流，所以要填写 pull
-
-返回值：
-
-```shell
-{"error_code":0,"desp":"succ","data":null}
+curl http://127.0.0.1:8000/metrics
 ```
 
-### 停止拉取任务
-
-```shell
-curl -X POST -H "Content-Type: application/json" -d '{
-     "id" : "123",
-     "relay_type":"Pull"
-}' http://localhost:8000/api/stop_relay_stream
-```
-
-返回值：
-
-```shell
-{"error_code":0,"desp":"succ","data":null}
-```
+| 指标名称 | 类型 | 标签 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `xiu_active_streams` | gauge | — | 当前活跃推流数 |
+| `xiu_active_subscribers` | gauge | — | 全局活跃订阅（播放）端总数 |
+| `xiu_publishes_total` | counter | — | 启动以来累计推流次数 |
+| `xiu_kicks_total` | counter | — | 通过 API 主动踢流累计次数 |
+| `xiu_rtsp_pull_relays_active` | gauge | — | 当前活跃的 RTSP 拉流工作线程数 |
+| `xiu_stream_in_bytes_total` | counter | `app`, `stream`, `protocol` | 单路流累计入流字节数 |
+| `xiu_stream_in_frames_total` | counter | `app`, `stream`, `protocol` | 单路流累计入流帧数 |
+| `xiu_stream_out_bytes_total` | counter | `app`, `stream`, `protocol` | 单路流累计出流字节数 |
+| `xiu_stream_out_frames_total` | counter | `app`, `stream`, `protocol` | 单路流累计出流帧数 |
+| `xiu_stream_subscribers` | gauge | `app`, `stream`, `protocol` | 单路流当前活跃观众数 |
+| `xiu_stream_uptime_seconds` | gauge | `app`, `stream`, `protocol` | 单路流已持续推流时长（秒） |

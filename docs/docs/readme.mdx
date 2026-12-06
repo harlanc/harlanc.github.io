@@ -3,32 +3,36 @@ import { useCurrentSidebarCategory } from '@docusaurus/theme-common'
 
 # Docs
 
-Xiu is a live streaming media framework in pure Rust. Its goal is to make it easy and quick for developers to build live streaming media services.
+**XIU** is a simple, high-performance, and secure live media server written in pure Rust, powered by a zero-copy microkernel (`xiu-core`).
 
-It supports popular streaming media protocols such as RTMP/HTTP-FLV/HLS out of the box and can also easily extend to other protocols for on-demand development.
-
-Currently supported features include:
+It supports **RTMP / Enhanced RTMP (v1/v2)**, **RTSP**, **WebRTC (WHIP/WHEP)**, **SRT**, **HTTP-FLV**, and **HLS / CMAF fMP4 / LL-HLS** out of the box, with universal cross-protocol remuxing across all ingest and egress protocols.
 
 ## Features
-- [x] Support multiple platforms(Linux/MacOS/Windows).
-- [x] Support RTMP.
-   - [x] Support publishing or subscribing H.264/AAC streams.
-   - [x] Support GOP cache which can be configured in the configuration file.
-   - [x] Support protocol conversion from RTMP to HTTP-FLV/HLS.
-   - [x] Support cluster.
-- [x] Support RTSP.
-  - [x] Support publishing or subscribing H.265/H.264/AAC stream over both TCP(Interleaved) and UDP.
-  - [x] Support protocol conversion from RTSP to RTMP/HLS/HTTP-FLV.
-- [x] Support WebRTC(Whip/Whep).
-  - [x] Support publishing rtc stream using Whip.
-  - [x] Support subscribing rtc stream using Whep.
-  - [x] Support protocol conversion from WHIP to RTMP/HLS/HTTP-FLV.
-- [x] Support HTTP-FLV/HLS protocols(Transferred from RTMP/RTSP).
-- [x] Support configuring the service using command line or a configuration file.
-- [x] Support HTTP API/Notifications.
-  - [x] Support querying stream information.
-  - [x] Support notification of stream status.
-- [x] Support token authentications.
-- [x] Support recording live streams into HLS files(m3u8+ts).
+
+- [x] **Cross-platform**: Linux, macOS, and Windows.
+- [x] **Zero-Copy Microkernel (`xiu-core`)**: Lock-free `GopRingBuffer` GOP cache for instant playback and unified `StreamKey` (`<app>/<stream>`) routing.
+- [x] **RTMP & Enhanced RTMP (v1/v2)**:
+  - Publish and subscribe H.264 (`avc1`), H.265 (`hvc1` & legacy `CodecID=12`), AV1 (`av01`), AAC (`mp4a`), and zero-transcode Opus (`Opus`).
+  - Per-connection FourCC / `FourCcInfoMap` / `capsEx` capability negotiation (automatic `0x1C` fallback for legacy clients), `ModEx` nanosecond timestamps, Multitrack default track ingest, HDR `colorInfo` metadata, and graceful `ReconnectRequest`.
+  - Cluster relay (static push & pull with Enhanced RTMP capability negotiation).
+- [x] **RTSP**:
+  - Publish and subscribe H.265 / H.264 / AAC / Opus over TCP (Interleaved) and UDP.
+  - Dynamic remote RTSP pull relays managed via RESTful API.
+- [x] **WebRTC (WHIP / WHEP)**:
+  - Publish and subscribe H.264, H.265, and AV1 (AOM AV1 RTP v1.0) video + Opus / G.711 audio.
+  - Automatic on-demand audio transcoding (Opus ↔ AAC) for seamless interop with RTMP / RTSP / SRT / HTTP-FLV / HLS.
+- [x] **SRT (Pure Safe Rust Live SRT)**:
+  - Live ARQ transport over UDP with MPEG-TS and StreamID routing (`#!::r=<app>/<stream>,m=publish|request`).
+  - AES-128 / 192 / 256 encryption via passphrase (`pbkeylen`: 16 / 24 / 32) and configurable latency.
+- [x] **HTTP-FLV & Enhanced FLV**:
+  - Standard Enhanced FLV (`hvc1`, `av01`, `?audio=opus`) by default, with `legacy_hevc` config and per-request `?hevc=legacy|enhanced` overrides.
+- [x] **HLS / CMAF fMP4 / LL-HLS**:
+  - Classic `mpegts`, CMAF `fmp4`, and Low-Latency HLS (`low_latency` with H.264 / H.265 `hvc1` / AV1 `av01`, blocking playlist reload, `#EXT-X-PRELOAD-HINT`, delta updates, and optional native HTTPS + HTTP/2).
+  - On-demand (`on_demand` with idle auto-reclaim) and eager recording (`eager_record`) modes, plus optional S3-compatible object storage upload.
+- [x] **Operations & Security**:
+  - CLI and strict v2 TOML configuration with fail-fast validation.
+  - RESTful management HTTP API with Bearer token auth and Prometheus `/metrics`.
+  - Webhooks: synchronous `on_publish` admission control + async `on_unpublish`, `on_play`, `on_stop`, `on_hls` events.
+  - Token authentication (Simple / MD5 / separate `push_password`).
 
 <DocCardList items={useCurrentSidebarCategory().items} />

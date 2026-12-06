@@ -2,68 +2,65 @@
 sidebar_position: 3
 ---
 
-import Command from '@theme/Command'
-
 # RTSP
 
-## FFmpeg Push
+XIU supports publishing and subscribing **H.264 / H.265 / AAC / Opus** streams over both **TCP (Interleaved)** and **UDP**, with zero-copy integration into `xiu-core` for full cross-protocol conversion to RTMP, WebRTC (WHEP), SRT, HTTP-FLV, and HLS / LL-HLS.
 
-RTSP protocol streaming supports both TCP and UDP modes.
+## Push (Publish)
 
-
-
-### Over TCP(Interleaved mode)
+### Over TCP (Interleaved Mode)
 
 ```shell
-ffmpeg -re -stream_loop -1  -i test.mp4 -c:v copy  -c:a copy  -rtsp_transport tcp -f rtsp "rtsp://127.0.0.1:5544/live/test?token=123"
+ffmpeg -re -stream_loop -1 -i test.mp4 \
+  -c:v copy -c:a copy \
+  -rtsp_transport tcp \
+  -f rtsp "rtsp://127.0.0.1:5544/live/test"
 ```
 
 ### Over UDP
 
 ```shell
-ffmpeg -re -stream_loop -1  -i test.mp4 -c:v copy  -c:a copy -f rtsp "rtsp://127.0.0.1:5544/live/test?token=123"
+ffmpeg -re -stream_loop -1 -i test.mp4 \
+  -c:v copy -c:a copy \
+  -f rtsp "rtsp://127.0.0.1:5544/live/test"
 ```
 
-:::info 
+With token authentication enabled, append `?token=123` to the URL.
 
-Reference：[Transfer RTSP Stream](https://www.ycmds.cc/en/ffmpeg/ffmpeg/#3transfer-rtsp-stream)
+## Play (Subscribe)
 
-:::
-
-## Play
-
-### Play Streams over TCP
+### Over TCP
 
 ```shell
-ffplay -rtsp_transport tcp -i "rtsp://127.0.0.1:5544/live/test?token=123"
+ffplay -rtsp_transport tcp -i "rtsp://127.0.0.1:5544/live/test"
 ```
 
-
-### Play Streams over UDP
+### Over UDP
 
 ```shell
-ffplay -i "rtsp://127.0.0.1:5544/live/test?token=123"
+ffplay -i "rtsp://127.0.0.1:5544/live/test"
 ```
 
-:::info 
+## Pull Remote RTSP Stream (IP Camera / NVR)
 
-Reference：[Play RTSP Stream](https://www.ycmds.cc/en/ffmpeg/ffplay/#play-rtsp-stream)
+You can dynamically pull an RTSP stream from a remote IP camera or upstream RTSP server into XIU and distribute it via RTMP, WebRTC, SRT, HTTP-FLV, or HLS — no extra `relay_enabled` flag is needed in v2 config.
 
-:::
+1. Ensure `[api]` (and any desired egress protocols such as `[hls]`, `[webrtc]`, `[httpflv]`) are enabled in `config.toml`.
+2. Start a pull job via the [Management HTTP API](../httpapi/http-api.md#rtsp-pull-relays):
 
-## Pull remote RTSP stream to XIU
+```shell
+curl -X POST http://127.0.0.1:8000/api/relays/rtsp-pull \
+  -H "Content-Type: application/json" \
+  -d '{
+    "id": "cam-01",
+    "app": "live",
+    "stream": "camera1",
+    "server_address": "192.168.1.50:554"
+  }'
+```
 
-You can pull an RTSP stream from a remote camera to the xiu server and remux it into RTMP/HTTP-FLV/HLS, follow the following steps:
+3. Stop the pull job when no longer needed:
 
-### Configuration
-Make sure to enable the RTSP relay switch:
-
-[RTSP Configuration](../configurations/config-file#rtsp)
-
-To remux into RTMP/HTTP-FLV/HLS, add the relevant protocol configurations to the configuration file.
-
-### HTTP-API
-
-Use the HTTP-API to start and stop the pulling tasks: 
-
-[HTTP-API](../httpapi/http-api#pull-the-rtsp-stream-from-remote-to-xiu)
+```shell
+curl -X DELETE http://127.0.0.1:8000/api/relays/rtsp-pull/cam-01
+```
