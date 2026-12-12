@@ -119,7 +119,7 @@ port = 8000`,
     code: `docker run -d --net=host --name xiu \\
   -v $(pwd)/config.toml:/app/config.toml \\
   -v $(pwd)/logs:/app/logs \\
-  harlancn/xiu:latest /app/start.sh /app/config.toml`,
+  openmediars/xiu:latest /app/start.sh /app/config.toml`,
   },
 }
 

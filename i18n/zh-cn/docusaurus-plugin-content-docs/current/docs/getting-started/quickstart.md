@@ -19,12 +19,12 @@ XIU 提供以下四种安装和运行方式：
 
 ### 使用 Docker 镜像
 
-官方多平台镜像发布在 [Docker Hub](https://hub.docker.com/r/harlancn/xiu/tags)。
+官方多平台镜像发布在 [Docker Hub](https://hub.docker.com/r/openmediars/xiu/tags)。
 
 使用内置默认配置运行：
 
 ```shell
-docker run -d -it --net=host --name xiu harlancn/xiu:latest /app/start.sh /app/config.toml
+docker run -d -it --net=host --name xiu openmediars/xiu:latest /app/start.sh /app/config.toml
 ```
 
 挂载自定义的 v2 `config.toml` 与宿主机日志目录：
@@ -33,7 +33,7 @@ docker run -d -it --net=host --name xiu harlancn/xiu:latest /app/start.sh /app/c
 docker run -d -it --net=host --name xiu \
   -v /path/to/your/config.toml:/app/config.toml \
   -v /path/to/your/logs:/app/logs \
-  harlancn/xiu:latest /app/start.sh /app/config.toml
+  openmediars/xiu:latest /app/start.sh /app/config.toml
 ```
 
 ### 使用 Cargo 安装

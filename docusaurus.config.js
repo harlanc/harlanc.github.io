@@ -68,7 +68,7 @@ const footerLinks = [
     items: [
       {
         label: 'Mail',
-        href: 'mailto:harlanc@foxmail.com',
+        href: 'mailto:contact@openmedia.rs',
         target: '_self',
       },
 
@@ -80,7 +80,12 @@ const footerLinks = [
       {
         label: 'GitHub',
         href: 'https://github.com/harlanc/xiu',
-        target: '_self',
+        target: '_blank',
+      },
+      {
+        label: 'Docker Hub',
+        href: 'https://hub.docker.com/r/openmediars/xiu/tags',
+        target: '_blank',
       },
     ],
   },
@@ -90,7 +95,7 @@ const footerLinks = [
       {
         label: 'Discord',
         href: 'https://discord.gg/gS5wBRtpcB',
-        target: '_self',
+        target: '_blank',
       },
     ],
   },

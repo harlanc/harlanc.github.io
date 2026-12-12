@@ -19,12 +19,12 @@ Pre-built binaries for Linux, macOS, and Windows are published on the [GitHub Re
 
 ### Run with Docker
 
-Official multi-platform Docker images are published on [Docker Hub](https://hub.docker.com/r/harlancn/xiu/tags).
+Official multi-platform Docker images are published on [Docker Hub](https://hub.docker.com/r/openmediars/xiu/tags).
 
 Pull and run with the built-in config:
 
 ```shell
-docker run -d -it --net=host --name xiu harlancn/xiu:latest /app/start.sh /app/config.toml
+docker run -d -it --net=host --name xiu openmediars/xiu:latest /app/start.sh /app/config.toml
 ```
 
 To persist logs or mount your own v2 `config.toml`:
@@ -33,7 +33,7 @@ To persist logs or mount your own v2 `config.toml`:
 docker run -d -it --net=host --name xiu \
   -v /path/to/your/config.toml:/app/config.toml \
   -v /path/to/your/logs:/app/logs \
-  harlancn/xiu:latest /app/start.sh /app/config.toml
+  openmediars/xiu:latest /app/start.sh /app/config.toml
 ```
 
 ### Install with Cargo
