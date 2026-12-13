@@ -7,6 +7,12 @@
 - [Quick Start](https://www.openmedia.rs/docs/getting-started/quickstart): install and run XIU
 - [HTTP API](https://www.openmedia.rs/docs/httpapi/http-api): management API
 - [v1 to v2 migration](https://www.openmedia.rs/docs/configurations/migration-v2): configuration migration guide
+- [FAQ](https://www.openmedia.rs/docs/faq): frequently asked questions
+
+## Project
+
+- [About XIU](https://www.openmedia.rs/about): who maintains XIU, what it supports, and how to get in touch
+- [Privacy Policy](https://www.openmedia.rs/privacy): how this website handles analytics and cookies
 
 ## Links
 
