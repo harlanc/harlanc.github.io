@@ -64,6 +64,16 @@ const footerLinks = [
     ],
   },
   {
+    title: 'About',
+    items: [
+      {
+        label: 'About XIU',
+        href: 'https://github.com/harlanc/xiu#readme',
+        target: '_blank',
+      },
+    ],
+  },
+  {
     title: 'Contact',
     items: [
       {

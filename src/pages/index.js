@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import classNames from 'classnames'
 import Layout from '@theme/Layout'
 import Link from '@docusaurus/Link'
+import Head from '@docusaurus/Head'
 import Translate, { translate } from '@docusaurus/Translate'
 import useLatestRelease from '../hooks/useLatestRelease'
 import styles from './index.module.css'
@@ -363,7 +364,7 @@ function CapabilitiesSection() {
           <div className={styles.editorialLead}>
             <h2 className={styles.sectionHeading}>
               <Translate id="homepage.cap.heading">
-                Built for low latency and zero drama
+                Why is XIU built for low latency and zero drama?
               </Translate>
             </h2>
             <p className={styles.sectionBody}>
@@ -539,9 +540,44 @@ export default function Home() {
       description={translate({
         id: 'homepage.meta.description',
         message:
-          'XIU is a high-performance, memory-safe live media server in pure Rust powered by a zero-copy microkernel for Enhanced RTMP, RTSP, WebRTC (WHIP/WHEP), SRT, HTTP-FLV, and LL-HLS.',
+          'XIU is a memory-safe live media server in pure Rust with a zero-copy microkernel for RTMP, RTSP, WebRTC, SRT, HTTP-FLV, and LL-HLS.',
       })}
     >
+      <Head>
+        <script type="application/ld+json">
+          {JSON.stringify({
+            '@context': 'https://schema.org',
+            '@graph': [
+              {
+                '@type': 'Organization',
+                name: 'XIU',
+                url: 'https://www.openmedia.rs/',
+                logo: 'https://www.openmedia.rs/meta/xiu.png',
+                email: 'contact@openmedia.rs',
+                sameAs: [
+                  'https://github.com/harlanc/xiu',
+                  'https://hub.docker.com/r/openmediars/xiu/tags',
+                ],
+              },
+              {
+                '@type': 'WebSite',
+                name: 'XIU',
+                url: 'https://www.openmedia.rs/',
+              },
+              {
+                '@type': 'SoftwareApplication',
+                name: 'XIU',
+                applicationCategory: 'MultimediaApplication',
+                operatingSystem: 'Linux, macOS, Windows',
+                description:
+                  'A pure Rust live media server powered by a zero-copy microkernel, supporting Enhanced RTMP, RTSP, WebRTC (WHIP/WHEP), SRT, HTTP-FLV and LL-HLS.',
+                url: 'https://www.openmedia.rs/',
+                offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+              },
+            ],
+          })}
+        </script>
+      </Head>
       <header className={styles.hero}>
         <div className={classNames('container', styles.heroInner)}>
           <h1 className={styles.heroTitle}>
