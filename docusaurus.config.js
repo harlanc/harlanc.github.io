@@ -111,7 +111,7 @@ async function siteConfig() {
     projectName: 'harlanc.github.io',
     baseUrl: '/',
     favicon: '/meta/favicon.svg',
-    url: 'https://rustxiu.com/',
+    url: 'https://www.openmedia.rs/',
     i18n: {
       defaultLocale: 'en',
       locales: ['en', 'zh-cn',],
