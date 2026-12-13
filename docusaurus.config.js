@@ -121,6 +121,43 @@ async function siteConfig() {
     projectName: 'harlanc.github.io',
     baseUrl: '/',
     favicon: '/meta/favicon.svg',
+    headTags: [
+      {
+        tagName: 'script',
+        attributes: { type: 'application/ld+json' },
+        innerHTML: JSON.stringify({
+          '@context': 'https://schema.org',
+          '@graph': [
+            {
+              '@type': 'Organization',
+              name: 'XIU',
+              url: 'https://www.openmedia.rs/',
+              logo: 'https://www.openmedia.rs/meta/xiu.png',
+              email: 'contact@openmedia.rs',
+              sameAs: [
+                'https://github.com/harlanc/xiu',
+                'https://hub.docker.com/r/openmediars/xiu/tags',
+              ],
+            },
+            {
+              '@type': 'WebSite',
+              name: 'XIU',
+              url: 'https://www.openmedia.rs/',
+            },
+            {
+              '@type': 'SoftwareApplication',
+              name: 'XIU',
+              applicationCategory: 'MultimediaApplication',
+              operatingSystem: 'Linux, macOS, Windows',
+              description:
+                'A pure Rust live media server powered by a zero-copy microkernel, supporting Enhanced RTMP, RTSP, WebRTC (WHIP/WHEP), SRT, HTTP-FLV and LL-HLS.',
+              url: 'https://www.openmedia.rs/',
+              offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+            },
+          ],
+        }),
+      },
+    ],
     url: 'https://www.openmedia.rs/',
     i18n: {
       defaultLocale: 'en',

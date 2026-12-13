@@ -2,7 +2,6 @@ import React, { useState } from 'react'
 import classNames from 'classnames'
 import Layout from '@theme/Layout'
 import Link from '@docusaurus/Link'
-import Head from '@docusaurus/Head'
 import Translate, { translate } from '@docusaurus/Translate'
 import useLatestRelease from '../hooks/useLatestRelease'
 import styles from './index.module.css'
@@ -474,6 +473,55 @@ function DeploySection() {
   )
 }
 
+function FaqSection() {
+  const faqs = [
+    {
+      id: 'what',
+      q: 'What is XIU?',
+      a: 'XIU is an open source live media server written in pure Rust. It uses a zero-copy microkernel to receive a stream once and deliver it to viewers over many protocols.',
+    },
+    {
+      id: 'protocols',
+      q: 'Which protocols does XIU support?',
+      a: 'XIU supports Enhanced RTMP, RTSP, WebRTC with WHIP and WHEP, SRT, HTTP-FLV, and CMAF or LL-HLS, so you can publish in one format and play back in another.',
+    },
+    {
+      id: 'start',
+      q: 'How do I run XIU?',
+      a: 'You can start XIU as a single binary with port flags, configure it with a strict v2 TOML file for production, or run the multi-platform Docker image.',
+    },
+    {
+      id: 'license',
+      q: 'Is XIU free to use?',
+      a: 'Yes. XIU is free and open source, and its code is available on GitHub under the MIT license.',
+    },
+  ]
+
+  return (
+    <section className={styles.section}>
+      <div className="container">
+        <h2 className={styles.sectionHeading}>
+          <Translate id="homepage.faq.heading">
+            Frequently asked questions about XIU
+          </Translate>
+        </h2>
+        <ul className={styles.sectionBody}>
+          {faqs.map((f) => (
+            <li key={f.id}>
+              <h3 className={styles.capTitle}>
+                <Translate id={`homepage.faq.${f.id}.q`}>{f.q}</Translate>
+              </h3>
+              <p className={styles.capDesc}>
+                <Translate id={`homepage.faq.${f.id}.a`}>{f.a}</Translate>
+              </p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
 function SponsorStrip() {
   return (
     <section id="sponsors" className={styles.section}>
@@ -543,41 +591,6 @@ export default function Home() {
           'XIU is a memory-safe live media server in pure Rust with a zero-copy microkernel for RTMP, RTSP, WebRTC, SRT, HTTP-FLV, and LL-HLS.',
       })}
     >
-      <Head>
-        <script type="application/ld+json">
-          {JSON.stringify({
-            '@context': 'https://schema.org',
-            '@graph': [
-              {
-                '@type': 'Organization',
-                name: 'XIU',
-                url: 'https://www.openmedia.rs/',
-                logo: 'https://www.openmedia.rs/meta/xiu.png',
-                email: 'contact@openmedia.rs',
-                sameAs: [
-                  'https://github.com/harlanc/xiu',
-                  'https://hub.docker.com/r/openmediars/xiu/tags',
-                ],
-              },
-              {
-                '@type': 'WebSite',
-                name: 'XIU',
-                url: 'https://www.openmedia.rs/',
-              },
-              {
-                '@type': 'SoftwareApplication',
-                name: 'XIU',
-                applicationCategory: 'MultimediaApplication',
-                operatingSystem: 'Linux, macOS, Windows',
-                description:
-                  'A pure Rust live media server powered by a zero-copy microkernel, supporting Enhanced RTMP, RTSP, WebRTC (WHIP/WHEP), SRT, HTTP-FLV and LL-HLS.',
-                url: 'https://www.openmedia.rs/',
-                offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-              },
-            ],
-          })}
-        </script>
-      </Head>
       <header className={styles.hero}>
         <div className={classNames('container', styles.heroInner)}>
           <h1 className={styles.heroTitle}>
@@ -607,6 +620,7 @@ export default function Home() {
       <main>
         <CapabilitiesSection />
         <DeploySection />
+        <FaqSection />
         <SponsorStrip />
       </main>
     </Layout>
