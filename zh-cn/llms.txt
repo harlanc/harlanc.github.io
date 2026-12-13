@@ -1,0 +1,15 @@
+# XIU
+
+> XIU is a pure Rust live media server powered by a zero-copy microkernel. It supports Enhanced RTMP, RTSP, WebRTC (WHIP/WHEP), SRT, HTTP-FLV and LL-HLS.
+
+## Docs
+
+- [Quick Start](https://www.openmedia.rs/docs/getting-started/quickstart): install and run XIU
+- [HTTP API](https://www.openmedia.rs/docs/httpapi/http-api): management API
+- [v1 to v2 migration](https://www.openmedia.rs/docs/configurations/migration-v2): configuration migration guide
+
+## Links
+
+- [GitHub](https://github.com/harlanc/xiu)
+- [Docker Hub](https://hub.docker.com/r/openmediars/xiu/tags)
+- Contact: contact@openmedia.rs
