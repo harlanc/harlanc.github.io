@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import classNames from 'classnames'
 import Layout from '@theme/Layout'
 import Link from '@docusaurus/Link'
+import Head from '@docusaurus/Head'
 import Translate, { translate } from '@docusaurus/Translate'
 import useLatestRelease from '../hooks/useLatestRelease'
 import styles from './index.module.css'
@@ -473,32 +474,51 @@ function DeploySection() {
   )
 }
 
+const FAQS = [
+  {
+    id: 'what',
+    q: 'What is XIU?',
+    a: 'XIU is an open source live media server written in pure Rust. It uses a zero-copy microkernel to receive a stream once and deliver it to viewers over many protocols.',
+  },
+  {
+    id: 'protocols',
+    q: 'Which protocols does XIU support?',
+    a: 'XIU supports Enhanced RTMP, RTSP, WebRTC with WHIP and WHEP, SRT, HTTP-FLV, and CMAF or LL-HLS, so you can publish in one format and play back in another.',
+  },
+  {
+    id: 'start',
+    q: 'How do I run XIU?',
+    a: 'You can start XIU as a single binary with port flags, configure it with a strict v2 TOML file for production, or run the multi-platform Docker image.',
+  },
+  {
+    id: 'license',
+    q: 'Is XIU free to use?',
+    a: 'Yes. XIU is free and open source, and its code is available on GitHub under the MIT license.',
+  },
+]
+
 function FaqSection() {
-  const faqs = [
-    {
-      id: 'what',
-      q: 'What is XIU?',
-      a: 'XIU is an open source live media server written in pure Rust. It uses a zero-copy microkernel to receive a stream once and deliver it to viewers over many protocols.',
-    },
-    {
-      id: 'protocols',
-      q: 'Which protocols does XIU support?',
-      a: 'XIU supports Enhanced RTMP, RTSP, WebRTC with WHIP and WHEP, SRT, HTTP-FLV, and CMAF or LL-HLS, so you can publish in one format and play back in another.',
-    },
-    {
-      id: 'start',
-      q: 'How do I run XIU?',
-      a: 'You can start XIU as a single binary with port flags, configure it with a strict v2 TOML file for production, or run the multi-platform Docker image.',
-    },
-    {
-      id: 'license',
-      q: 'Is XIU free to use?',
-      a: 'Yes. XIU is free and open source, and its code is available on GitHub under the MIT license.',
-    },
-  ]
+  const faqs = FAQS.map((f) => ({
+    id: f.id,
+    q: translate({ id: `homepage.faq.${f.id}.q`, message: f.q }),
+    a: translate({ id: `homepage.faq.${f.id}.a`, message: f.a }),
+  }))
+
+  const faqSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  }
 
   return (
     <section className={styles.section}>
+      <Head>
+        <script type="application/ld+json">{JSON.stringify(faqSchema)}</script>
+      </Head>
       <div className="container">
         <h2 className={styles.sectionHeading}>
           <Translate id="homepage.faq.heading">
@@ -508,12 +528,8 @@ function FaqSection() {
         <ul className={styles.sectionBody}>
           {faqs.map((f) => (
             <li key={f.id}>
-              <h3 className={styles.capTitle}>
-                <Translate id={`homepage.faq.${f.id}.q`}>{f.q}</Translate>
-              </h3>
-              <p className={styles.capDesc}>
-                <Translate id={`homepage.faq.${f.id}.a`}>{f.a}</Translate>
-              </p>
+              <h3 className={styles.capTitle}>{f.q}</h3>
+              <p className={styles.capDesc}>{f.a}</p>
             </li>
           ))}
         </ul>

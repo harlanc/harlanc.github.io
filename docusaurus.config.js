@@ -68,8 +68,11 @@ const footerLinks = [
     items: [
       {
         label: 'About XIU',
-        href: 'https://github.com/harlanc/xiu#readme',
-        target: '_blank',
+        to: '/about',
+      },
+      {
+        label: 'Privacy Policy',
+        to: '/privacy',
       },
     ],
   },

@@ -380,5 +380,32 @@
   "theme.tags.tagsPageTitle": {
     "message": "标签",
     "description": "The title of the tag list page"
+  },
+  "homepage.faq.heading": {
+    "message": "关于 XIU 的常见问题"
+  },
+  "homepage.faq.what.q": {
+    "message": "XIU 是什么？"
+  },
+  "homepage.faq.what.a": {
+    "message": "XIU 是使用纯 Rust 编写的开源直播流媒体服务器，基于零拷贝微内核，只需接收一次推流即可通过多种协议分发给观众。"
+  },
+  "homepage.faq.protocols.q": {
+    "message": "XIU 支持哪些协议？"
+  },
+  "homepage.faq.protocols.a": {
+    "message": "XIU 支持 Enhanced RTMP、RTSP、WebRTC (WHIP/WHEP)、SRT、HTTP-FLV 以及 CMAF / LL-HLS，你可以用一种格式推流、用另一种格式播放。"
+  },
+  "homepage.faq.start.q": {
+    "message": "如何运行 XIU？"
+  },
+  "homepage.faq.start.a": {
+    "message": "你可以通过端口参数直接启动单一二进制，在生产环境使用严格校验的 v2 TOML 配置文件，或运行多平台 Docker 镜像。"
+  },
+  "homepage.faq.license.q": {
+    "message": "XIU 可以免费使用吗？"
+  },
+  "homepage.faq.license.a": {
+    "message": "可以。XIU 是免费的开源软件，代码以 MIT 协议托管在 GitHub 上。"
   }
 }
