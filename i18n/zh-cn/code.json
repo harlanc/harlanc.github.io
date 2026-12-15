@@ -394,7 +394,7 @@
     "message": "关于支持协议、编解码器、内置浏览器工具、部署方式与安全机制的常见问题解答。"
   },
   "homepage.faq.more": {
-    "message": "查看完整 FAQ"
+    "message": "查看部署与排错 FAQ"
   },
   "homepage.faq.what.q": {
     "message": "XIU 是什么？"

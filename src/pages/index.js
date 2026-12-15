@@ -586,7 +586,9 @@ function FaqSection() {
               </Translate>
             </p>
             <Link to="/docs/faq" className={styles.inlineLink}>
-              <Translate id="homepage.faq.more">Read the full FAQ</Translate>
+              <Translate id="homepage.faq.more">
+                Deployment &amp; troubleshooting FAQ
+              </Translate>
               <i className="bi bi-arrow-right" />
             </Link>
           </div>
