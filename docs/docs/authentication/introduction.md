@@ -4,7 +4,7 @@ sidebar_position: 1
 
 # Authentication
 
-XIU supports **Simple Password**, **MD5 Token**, and **Webhook Admission Control** authentication across all protocols (`rtmp`, `rtsp`, `webrtc`, `srt`, `httpflv`, `hls`).
+XIU supports **Simple Password**, **MD5 Token**, and **Webhook Admission Control** authentication across all protocols (`rtmp`, `rtsp`, `webrtc`, `srt`, `moq`, `httpflv`, `hls`).
 
 Shared secrets are defined under `[auth]`, while each protocol enables push/pull checks independently under `[<protocol>.auth]`.
 
@@ -23,7 +23,7 @@ pull_enabled = true
 algorithm = "simple"
 ```
 
-Pass the password via `?token=...` query parameter (or `Authorization: Bearer <token>` header for HTTP-based protocols such as WHIP/WHEP):
+Pass the password via `?token=...` query parameter (or `Authorization: Bearer <token>` header for HTTP-based protocols such as WHIP/WHEP, or MOQT `AUTHORIZATION_TOKEN (0x03)` for MoQ):
 
 ```text
 rtmp://127.0.0.1:1935/live/test?token=optional-separate-push-password
@@ -32,6 +32,7 @@ http://127.0.0.1:8080/live/test.flv?token=pull-or-default-password
 http://127.0.0.1:8081/live/test/test.m3u8?token=pull-or-default-password
 http://127.0.0.1:8900/whip?app=live&stream=test&token=optional-separate-push-password
 http://127.0.0.1:8900/whep?app=live&stream=test&token=pull-or-default-password
+moqt://127.0.0.1:4443/live/test?token=pull-or-default-password
 ```
 
 ## MD5 Authentication

@@ -33,7 +33,7 @@ Apple LL-HLS 规范要求 Safari 与 iOS 必须通过 **HTTPS + HTTP/2** 进行�
 
 默认编译的 `xiu` 已启用 `audio-transcode` 特性。当出现编解码不匹配的观众接入时，`xiu-core` 会自动为该路流按需创建唯一一个共享的 `Opus ↔ AAC` 转码桥接，观众全部离开后自动释放。
 
-如果推拉两端均支持 Opus（例如 Enhanced RTMP `Opus`、RTSP、WebRTC 或带 `?audio=opus` 的 HTTP-FLV），音频全程**零转码透传**。
+如果推拉两端均支持 Opus（例如 Enhanced RTMP `Opus`、RTSP、WebRTC、MoQ 或带 `?audio=opus` 的 HTTP-FLV），音频全程**零转码透传**。
 
 ## 为什么外部机器无法访问 HTTP 管理 API？
 
@@ -45,3 +45,7 @@ Apple LL-HLS 规范要求 Safari 与 iOS 必须通过 **HTTPS + HTTP/2** 进行�
 
 - 推流：`srt://<host>:9000?streamid=#!::r=<app>/<stream>,m=publish`
 - 播放：`srt://<host>:9000?streamid=#!::r=<app>/<stream>,m=request`
+
+## 为什么在远程 IP 上未配置 `tls_cert` 时浏览器无法连接 MoQ WebTransport？
+
+浏览器的 WebTransport 与 WebCodecs 要求运行在**安全上下文**（`https://` 或 `http://localhost`）。本地使用 `localhost` 测试时，XIU 会自动生成 Chrome 兼容的 13 天 ECDSA P-256 自签证书并通过 `GET /certificate.sha256` 为内置 WebCodecs 页面引导指纹；生产环境或远程主机访问时，请在 `[moq]` 中配置由受信任 CA 签发的 `tls_cert` 与 `tls_key`。

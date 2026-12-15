@@ -1,10 +1,10 @@
 ---
-sidebar_position: 6
+sidebar_position: 7
 ---
 
 # HTTP-FLV 与 Enhanced FLV
 
-XIU 支持将任意输入协议（RTMP、RTSP、WebRTC WHIP、SRT）以低延迟 HTTP-FLV 分发，默认采用标准 **Enhanced FLV** 封装（支持 `hvc1`、`av01`、`Opus`），同时兼容传统 HEVC 播放器。
+XIU 支持将任意输入协议（RTMP、RTSP、WebRTC WHIP、SRT、MoQ）以低延迟 HTTP-FLV 分发，默认采用标准 **Enhanced FLV** 封装（支持 `hvc1`、`av01`、`Opus`），同时兼容传统 HEVC 播放器。
 
 ## 配置
 

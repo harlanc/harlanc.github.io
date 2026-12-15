@@ -4,7 +4,7 @@ sidebar_position: 2
 
 # Configuration File (v2 TOML)
 
-XIU uses a strict **v2 TOML** configuration schema (`#[serde(deny_unknown_fields)]`). Unknown or legacy v1 fields fail fast on startup, and all configured TCP/UDP ports (plus HLS TLS PEM files) are validated and pre-bound before serving traffic.
+XIU uses a strict **v2 TOML** configuration schema (`#[serde(deny_unknown_fields)]`). Unknown or legacy v1 fields fail fast on startup, and all configured TCP/UDP ports (plus HLS and MoQ TLS PEM files) are validated and pre-bound before serving traffic.
 
 :::tip Upgrading from v0.14 or earlier?
 See the [v1 → v2 Migration Guide](./migration-v2.md) for a complete field-by-field mapping.
@@ -41,6 +41,16 @@ latency_ms = 120
 # pbkeylen = 16
 initial_gops = 1
 ring_capacity = 2048
+
+[moq]
+enabled = true
+bind = "0.0.0.0"
+port = 4443              # UDP QUIC (ALPN: h3 + moqt-22); same-port TCP serves /certificate.sha256 & WebCodecs UI
+web_ui = true
+initial_gops = 1
+ring_capacity = 2048
+# tls_cert = "/path/to/fullchain.pem"
+# tls_key  = "/path/to/privkey.pem"
 
 [httpflv]
 enabled = true
@@ -162,6 +172,28 @@ initial_gops = 1        # Initial GOPs replayed to new SRT subscribers (default:
 ring_capacity = 2048    # GopRingBuffer capacity for SRT-published streams (default: 2048)
 
 [srt.auth]
+pull_enabled = false
+push_enabled = false
+algorithm = "simple"
+```
+
+### `[moq]`
+
+```toml
+[moq]
+enabled = true          # Enable Media over QUIC (moqt-22 over HTTP/3 WebTransport & Raw QUIC)
+bind = "0.0.0.0"        # Bind IP address (default: "0.0.0.0", dual-stack upgraded to "[::]")
+port = 4443             # UDP QUIC port & optional same-port TCP HTTP helper (default: 4443)
+web_ui = true           # Serve GET /certificate.sha256 & built-in WebCodecs UI on same TCP port (default: true)
+initial_gops = 1        # Initial cached GOPs replayed to new MoQ subscribers (default: 1)
+ring_capacity = 2048    # GopRingBuffer capacity for MoQ-published streams (default: 2048)
+
+# Optional PEM certificate chain & private key.
+# Both must be set together or both omitted (auto-generates a 13-day ECDSA P-256 self-signed cert when omitted):
+# tls_cert = "/path/to/fullchain.pem"
+# tls_key  = "/path/to/privkey.pem"
+
+[moq.auth]
 pull_enabled = false
 push_enabled = false
 algorithm = "simple"

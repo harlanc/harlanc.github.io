@@ -68,4 +68,4 @@ ffplay -i "srt://127.0.0.1:9000?streamid=#!::r=live/test,m=request&passphrase=my
 
 ## 跨协议互通
 
-通过 SRT 推送的流可立即通过 **RTMP / Enhanced RTMP、RTSP、WebRTC（WHEP）、HTTP-FLV、HLS / LL-HLS** 播放；反之，其他协议推送的流也可以直接通过 SRT 拉流播放。
+通过 SRT 推送的流可立即通过 **RTMP / Enhanced RTMP、RTSP、WebRTC（WHEP）、MoQ、HTTP-FLV、HLS / LL-HLS** 播放；反之，其他协议推送的流也可以直接通过 SRT 拉流播放。

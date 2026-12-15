@@ -4,7 +4,7 @@ sidebar_position: 3
 
 # RTSP
 
-XIU supports publishing and subscribing **H.264 / H.265 / AAC / Opus** streams over both **TCP (Interleaved)** and **UDP**, with zero-copy integration into `xiu-core` for full cross-protocol conversion to RTMP, WebRTC (WHEP), SRT, HTTP-FLV, and HLS / LL-HLS.
+XIU supports publishing and subscribing **H.264 / H.265 / AAC / Opus** streams over both **TCP (Interleaved)** and **UDP**, with zero-copy integration into `xiu-core` for full cross-protocol conversion to RTMP, WebRTC (WHEP), SRT, MoQ, HTTP-FLV, and HLS / LL-HLS.
 
 ## Push (Publish)
 
@@ -43,7 +43,7 @@ ffplay -i "rtsp://127.0.0.1:5544/live/test"
 
 ## Pull Remote RTSP Stream (IP Camera / NVR)
 
-You can dynamically pull an RTSP stream from a remote IP camera or upstream RTSP server into XIU and distribute it via RTMP, WebRTC, SRT, HTTP-FLV, or HLS — no extra `relay_enabled` flag is needed in v2 config.
+You can dynamically pull an RTSP stream from a remote IP camera or upstream RTSP server into XIU and distribute it via RTMP, WebRTC, SRT, MoQ, HTTP-FLV, or HLS — no extra `relay_enabled` flag is needed in v2 config.
 
 1. Ensure `[api]` (and any desired egress protocols such as `[hls]`, `[webrtc]`, `[httpflv]`) are enabled in `config.toml`.
 2. Start a pull job via the [Management HTTP API](../httpapi/http-api.md#rtsp-pull-relays):

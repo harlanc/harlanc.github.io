@@ -3,13 +3,13 @@
     "message": "纯 Rust 高性能直播流媒体服务器"
   },
   "homepage.meta.description": {
-    "message": "XIU 是基于零拷贝微内核的纯 Rust 直播流媒体服务器，支持 Enhanced RTMP、RTSP、WebRTC (WHIP/WHEP)、SRT、HTTP-FLV 与 LL-HLS。"
+    "message": "XIU 是基于零拷贝微内核的纯 Rust 直播流媒体服务器，支持 Enhanced RTMP、RTSP、WebRTC (WHIP/WHEP)、SRT、MoQ、HTTP-FLV 与 LL-HLS。"
   },
   "homepage.hero.title": {
     "message": "一路直播流，全协议即时分发。"
   },
   "homepage.hero.subtitle": {
-    "message": "纯 Rust 零拷贝微内核直播流媒体服务器，开箱支持 Enhanced RTMP、RTSP、WebRTC、SRT、HTTP-FLV 与 LL-HLS。"
+    "message": "纯 Rust 零拷贝微内核直播流媒体服务器，开箱支持 Enhanced RTMP、RTSP、WebRTC、SRT、MoQ、HTTP-FLV 与 LL-HLS。"
   },
   "homepage.hero.quickstart": {
     "message": "快速开始"
@@ -69,7 +69,13 @@
     "message": "标准 WHIP / WHEP 亚秒级 WebRTC 直播"
   },
   "homepage.cap.webrtc.desc": {
-    "message": "浏览器与 OBS 直推直播 H.264、H.265、AV1（AOM RTP v1.0）与 Opus，自动按需完成 Opus 与 AAC 音频桥接。"
+    "message": "通过 OBS 或内置浏览器 WHIP / WHEP 页面直推直播 H.264、H.265、AV1（AOM RTP v1.0）与 Opus，自动按需完成 Opus 与 AAC 音频桥接。"
+  },
+  "homepage.cap.moq.title": {
+    "message": "Media over QUIC (moqt-22) 与内置 WebCodecs 推拉流页面"
+  },
+  "homepage.cap.moq.desc": {
+    "message": "单 UDP 端口同时复用 HTTP/3 WebTransport 与 Raw QUIC，支持 MSF + LOC、自动生成 13 天 ECDSA 自签证书与零依赖 WebCodecs 播放器与推流器。"
   },
   "homepage.cap.ops.title": {
     "message": "面向生产环境的可观测性与准入控制"
@@ -384,6 +390,12 @@
   "homepage.faq.heading": {
     "message": "关于 XIU 的常见问题"
   },
+  "homepage.faq.summary": {
+    "message": "关于支持协议、编解码器、内置浏览器工具、部署方式与安全机制的常见问题解答。"
+  },
+  "homepage.faq.more": {
+    "message": "查看完整 FAQ"
+  },
   "homepage.faq.what.q": {
     "message": "XIU 是什么？"
   },
@@ -394,13 +406,37 @@
     "message": "XIU 支持哪些协议？"
   },
   "homepage.faq.protocols.a": {
-    "message": "XIU 支持 Enhanced RTMP、RTSP、WebRTC (WHIP/WHEP)、SRT、HTTP-FLV 以及 CMAF / LL-HLS，你可以用一种格式推流、用另一种格式播放。"
+    "message": "XIU 支持 Enhanced RTMP、RTSP、WebRTC (WHIP/WHEP)、SRT、Media over QUIC (moqt-22)、HTTP-FLV 以及 CMAF / LL-HLS，你可以用一种格式推流、用另一种格式播放。"
+  },
+  "homepage.faq.codecs.q": {
+    "message": "支持哪些音视频编解码器？"
+  },
+  "homepage.faq.codecs.a": {
+    "message": "支持 H.264、H.265 (HEVC)、AV1 视频以及 AAC、Opus、G.711 音频；当推拉两端音频编码不一致时自动按需完成 Opus 与 AAC 转码桥接。"
+  },
+  "homepage.faq.moq.q": {
+    "message": "XIU 支持 Media over QUIC (MoQ) 吗？"
+  },
+  "homepage.faq.moq.a": {
+    "message": "支持。XIU 内置纯 Rust 实现的 MoQ 协议栈（moqt-22 + MSF + LOC），单 UDP 端口同时复用 HTTP/3 WebTransport 与 Raw QUIC，并自动生成用于本地测试的 13 天 ECDSA 自签证书。"
+  },
+  "homepage.faq.webui.q": {
+    "message": "可以直接在浏览器里测试 WebRTC 和 MoQ 吗？"
+  },
+  "homepage.faq.webui.a": {
+    "message": "可以。WebRTC (WHIP/WHEP) 与 MoQ 均内置零依赖浏览器播放器和推流器页面，支持摄像头、屏幕共享以及本地 MP4/WebM 文件推流。"
   },
   "homepage.faq.start.q": {
     "message": "如何运行 XIU？"
   },
   "homepage.faq.start.a": {
     "message": "你可以通过端口参数直接启动单一二进制，在生产环境使用严格校验的 v2 TOML 配置文件，或运行多平台 Docker 镜像。"
+  },
+  "homepage.faq.security.q": {
+    "message": "如何保障推拉流与管理 API 的安全？"
+  },
+  "homepage.faq.security.a": {
+    "message": "XIU 支持各协议独立的 Simple / MD5 Token 鉴权、同步 on_publish Webhook 准入控制，以及默认仅监听回环地址并支持 Bearer Token 的 REST 管理 API。"
   },
   "homepage.faq.license.q": {
     "message": "XIU 可以免费使用吗？"

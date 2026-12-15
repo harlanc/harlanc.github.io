@@ -19,6 +19,7 @@ Options:
   -t, --rtsp <port>     Specify the RTSP listening port (e.g. 554).
   -w, --webrtc <port>   Specify the WebRTC (WHIP/WHEP) listening port (e.g. 8900).
   -u, --srt <port>      Specify the SRT UDP listening port (e.g. 9000).
+  -m, --moq <port>      Specify the Media over QUIC (moqt-22 + WebTransport) port (e.g. 4443).
   -f, --httpflv <port>  Specify the HTTP-FLV listening port (e.g. 8080).
   -s, --hls <port>      Specify the HLS listening port (e.g. 8081).
   -a, --api <port>      Specify the loopback management HTTP API port (e.g. 8000).
@@ -36,7 +37,7 @@ xiu -c /path/to/config.toml
 ```
 
 :::caution Mutual Exclusion
-`-c, --config` cannot be combined with individual port flags (`-r`, `-t`, `-w`, `-u`, `-f`, `-s`, `-a`) or `-l`. All settings must live in the TOML file when `-c` is used.
+`-c, --config` cannot be combined with individual port flags (`-r`, `-t`, `-w`, `-u`, `-m`, `-f`, `-s`, `-a`) or `-l`. All settings must live in the TOML file when `-c` is used.
 :::
 
 ## Starting with Command-Line Flags
@@ -45,11 +46,11 @@ For quick local development and testing, enable only the protocols you need:
 
 ```shell
 # Start all protocols + loopback management API
-xiu -r 1935 -t 5544 -w 8900 -u 9000 -f 8080 -s 8081 -a 8000 -l info
+xiu -r 1935 -t 5544 -w 8900 -u 9000 -m 4443 -f 8080 -s 8081 -a 8000 -l info
 ```
 
 :::info Ingress Requirement & Automatic Remuxing
-- When not using `--config`, you must enable **at least one ingress protocol** (`--rtmp`, `--rtsp`, `--webrtc`, or `--srt`).
+- When not using `--config`, you must enable **at least one ingress protocol** (`--rtmp`, `--rtsp`, `--webrtc`, `--srt`, or `--moq`).
 - All enabled protocols automatically connect to the shared `xiu-core` hub — for example, running `xiu -r 1935 -u 9000 -s 8081` automatically allows ingesting via RTMP or SRT and playing via RTMP, SRT, or HLS.
 - `--api <port>` always binds to `127.0.0.1:<port>` for safety when started via CLI. To customize `bind` or set a Bearer `token`, use a TOML configuration file.
 :::

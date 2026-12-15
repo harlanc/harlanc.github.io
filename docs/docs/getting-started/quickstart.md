@@ -45,7 +45,7 @@ cargo install xiu
 ```
 
 :::tip Audio Transcoding Feature
-By default, `xiu` is built with the `audio-transcode` feature enabled, which provides automatic on-demand Opus ↔ AAC transcoding across WebRTC and RTMP/RTSP/SRT/HTTP-FLV/HLS.
+By default, `xiu` is built with the `audio-transcode` feature enabled, which provides automatic on-demand Opus ↔ AAC transcoding across WebRTC, MoQ, and RTMP/RTSP/SRT/HTTP-FLV/HLS.
 
 If you want a minimal build without audio transcoding dependencies (no `libopus` / `fdk-aac`), install with:
 
@@ -71,6 +71,7 @@ Options:
   -t, --rtsp <port>     Specify the RTSP listening port (e.g. 554).
   -w, --webrtc <port>   Specify the WebRTC (WHIP/WHEP) listening port (e.g. 8900).
   -u, --srt <port>      Specify the SRT UDP listening port (e.g. 9000).
+  -m, --moq <port>      Specify the Media over QUIC (moqt-22 + WebTransport) port (e.g. 4443).
   -f, --httpflv <port>  Specify the HTTP-FLV listening port (e.g. 8080).
   -s, --hls <port>      Specify the HLS listening port (e.g. 8081).
   -a, --api <port>      Specify the loopback management HTTP API port (e.g. 8000).
@@ -102,7 +103,7 @@ The compiled binary is located at `./target/release/xiu`.
 1. **Start XIU** with all common protocols enabled:
 
 ```shell
-xiu -r 1935 -t 5544 -w 8900 -u 9000 -f 8080 -s 8081 -a 8000 -l info
+xiu -r 1935 -t 5544 -w 8900 -u 9000 -m 4443 -f 8080 -s 8081 -a 8000 -l info
 ```
 
 2. **Publish a test stream** (e.g. via RTMP with FFmpeg):
@@ -125,3 +126,8 @@ ffplay -i http://127.0.0.1:8080/live/test.flv
 # HLS
 ffplay -i http://127.0.0.1:8081/live/test/test.m3u8
 ```
+
+Or open the built-in browser players directly (no frontend setup needed):
+
+- **WebRTC (WHEP)**: `http://localhost:8900/live/test` (publisher: `http://localhost:8900/live/test/publish`)
+- **MoQ (WebTransport + WebCodecs)**: `http://localhost:4443/live/test` (publisher: `http://localhost:4443/live/test/publish`)

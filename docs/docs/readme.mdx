@@ -5,7 +5,7 @@ import { useCurrentSidebarCategory } from '@docusaurus/theme-common'
 
 **XIU** is a simple, high-performance, and secure live media server written in pure Rust, powered by a zero-copy microkernel (`xiu-core`).
 
-It supports **RTMP / Enhanced RTMP (v1/v2)**, **RTSP**, **WebRTC (WHIP/WHEP)**, **SRT**, **HTTP-FLV**, and **HLS / CMAF fMP4 / LL-HLS** out of the box, with universal cross-protocol remuxing across all ingest and egress protocols.
+It supports **RTMP / Enhanced RTMP (v1/v2)**, **RTSP**, **WebRTC (WHIP/WHEP)**, **SRT**, **Media over QUIC (`moqt-22` over HTTP/3 WebTransport & Raw QUIC)**, **HTTP-FLV**, and **HLS / CMAF fMP4 / LL-HLS** out of the box, with universal `5×7 = 35` cross-protocol remuxing across all ingest and egress protocols.
 
 ## Features
 
@@ -20,10 +20,15 @@ It supports **RTMP / Enhanced RTMP (v1/v2)**, **RTSP**, **WebRTC (WHIP/WHEP)**, 
   - Dynamic remote RTSP pull relays managed via RESTful API.
 - [x] **WebRTC (WHIP / WHEP)**:
   - Publish and subscribe H.264, H.265, and AV1 (AOM AV1 RTP v1.0) video + Opus / G.711 audio.
-  - Automatic on-demand audio transcoding (Opus ↔ AAC) for seamless interop with RTMP / RTSP / SRT / HTTP-FLV / HLS.
+  - Built-in zero-dependency WHIP/WHEP browser player (`GET /{app}/{stream}`) and publisher (`GET /{app}/{stream}/publish`).
+  - Automatic on-demand audio transcoding (Opus ↔ AAC) for seamless interop with RTMP / RTSP / SRT / MoQ / HTTP-FLV / HLS.
 - [x] **SRT (Pure Safe Rust Live SRT)**:
   - Live ARQ transport over UDP with MPEG-TS and StreamID routing (`#!::r=<app>/<stream>,m=publish|request`).
   - AES-128 / 192 / 256 encryption via passphrase (`pbkeylen`: 16 / 24 / 32) and configurable latency.
+- [x] **Media over QUIC (`xmoq`: Pure Safe Rust `moqt-22` + `MSF` + `LOC`)**:
+  - Single UDP port multiplexing HTTP/3 WebTransport (`h3`, `WT-Protocol: moqt-22`) and Raw QUIC (`ALPN: moqt-22`).
+  - Dual ingest (`PUBLISH_NAMESPACE` & direct `PUBLISH`), lossless `.msf` routing, `SUBSCRIBE_NAMESPACE` live discovery, H.264/H.265/AV1 + zero-transcode Opus/AAC (`?audio=aac|opus`).
+  - Automatic 13-day ECDSA P-256 self-signed TLS, `GET /certificate.sha256` CORS bootstrap, and built-in zero-dependency WebTransport + WebCodecs player & publisher UI.
 - [x] **HTTP-FLV & Enhanced FLV**:
   - Standard Enhanced FLV (`hvc1`, `av01`, `?audio=opus`) by default, with `legacy_hevc` config and per-request `?hevc=legacy|enhanced` overrides.
 - [x] **HLS / CMAF fMP4 / LL-HLS**:

@@ -70,4 +70,4 @@ ffplay -i "srt://127.0.0.1:9000?streamid=#!::r=live/test,m=request&passphrase=my
 
 ## Cross-Protocol Interoperability
 
-Streams published via SRT are immediately available for playback over **RTMP / Enhanced RTMP, RTSP, WebRTC (WHEP), HTTP-FLV, and HLS / LL-HLS**, and streams published via any of those protocols can be played over SRT.
+Streams published via SRT are immediately available for playback over **RTMP / Enhanced RTMP, RTSP, WebRTC (WHEP), MoQ, HTTP-FLV, and HLS / LL-HLS**, and streams published via any of those protocols can be played over SRT.

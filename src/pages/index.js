@@ -23,6 +23,7 @@ const INGEST_SOURCES = [
       { name: 'SRT', detail: 'MPEG-TS over Live ARQ', bridge: false },
       { name: 'HTTP-FLV', detail: 'Enhanced FLV (hvc1 / av01)', bridge: false },
       { name: 'HLS / LL-HLS', detail: 'MPEG-TS, CMAF fMP4, LL-HLS', bridge: false },
+      { name: 'MoQ (moqt-22)', detail: 'WebTransport & Raw QUIC', bridge: false },
     ],
   },
   {
@@ -40,6 +41,7 @@ const INGEST_SOURCES = [
       { name: 'SRT', detail: 'MPEG-TS over Live ARQ', bridge: false },
       { name: 'HTTP-FLV', detail: 'Zero-copy FLV stream', bridge: false },
       { name: 'HLS / LL-HLS', detail: 'On-demand segmenter', bridge: false },
+      { name: 'MoQ (moqt-22)', detail: 'WebTransport & Raw QUIC', bridge: false },
     ],
   },
   {
@@ -47,8 +49,8 @@ const INGEST_SOURCES = [
     label: 'WebRTC (WHIP)',
     port: ':8900',
     codecs: 'H.264, H.265, AV1 (AOM RTP v1.0), Opus, G.711',
-    pushCmd: 'POST http://127.0.0.1:8900/whip?app=live&stream=test',
-    playCmd: 'POST http://127.0.0.1:8900/whep?app=live&stream=test',
+    pushCmd: 'http://localhost:8900/live/test/publish',
+    playCmd: 'http://localhost:8900/live/test',
     egress: [
       { name: 'RTMP / E-RTMP', detail: 'Opus passthrough / AAC bridge', bridge: true },
       { name: 'RTSP', detail: 'Zero-copy RTP relay', bridge: false },
@@ -56,6 +58,7 @@ const INGEST_SOURCES = [
       { name: 'SRT', detail: 'On-demand Opus to AAC', bridge: true },
       { name: 'HTTP-FLV', detail: 'Zero-transcode ?audio=opus', bridge: false },
       { name: 'HLS / LL-HLS', detail: 'CMAF fMP4 + AV1 / H.264', bridge: true },
+      { name: 'MoQ (moqt-22)', detail: 'Zero-transcode Opus + LOC', bridge: false },
     ],
   },
   {
@@ -74,6 +77,24 @@ const INGEST_SOURCES = [
       { name: 'SRT', detail: 'Zero-copy Live ARQ fan-out', bridge: false },
       { name: 'HTTP-FLV', detail: 'Low-latency FLV delivery', bridge: false },
       { name: 'HLS / LL-HLS', detail: 'MPEG-TS, CMAF fMP4, LL-HLS', bridge: false },
+      { name: 'MoQ (moqt-22)', detail: 'WebTransport & Raw QUIC', bridge: false },
+    ],
+  },
+  {
+    id: 'moq',
+    label: 'MoQ (moqt-22)',
+    port: ':4443',
+    codecs: 'H.264, H.265, AV1, Opus, AAC over WebTransport & Raw QUIC',
+    pushCmd: 'http://localhost:4443/live/test/publish',
+    playCmd: 'http://localhost:4443/live/test',
+    egress: [
+      { name: 'RTMP / E-RTMP', detail: 'Zero-copy FLV / E-RTMP', bridge: false },
+      { name: 'RTSP', detail: 'Zero-copy RTP packetize', bridge: false },
+      { name: 'WebRTC (WHEP)', detail: 'Opus passthrough / AAC bridge', bridge: true },
+      { name: 'SRT', detail: 'MPEG-TS over Live ARQ', bridge: false },
+      { name: 'HTTP-FLV', detail: 'Enhanced FLV (hvc1 / av01)', bridge: false },
+      { name: 'HLS / LL-HLS', detail: 'MPEG-TS, CMAF fMP4, LL-HLS', bridge: false },
+      { name: 'MoQ (moqt-22)', detail: 'GOP Subgroup fan-out', bridge: false },
     ],
   },
 ]
@@ -85,7 +106,7 @@ const DEPLOY_SNIPPETS = {
     code: `cargo install xiu
 
 # Start all protocols + loopback management API
-xiu -r 1935 -t 5544 -w 8900 -u 9000 -f 8080 -s 8081 -a 8000 -l info`,
+xiu -r 1935 -t 5544 -w 8900 -u 9000 -m 4443 -f 8080 -s 8081 -a 8000 -l info`,
   },
   toml: {
     label: 'v2 TOML',
@@ -339,9 +360,21 @@ function CapabilitiesSection() {
       desc: translate({
         id: 'homepage.cap.webrtc.desc',
         message:
-          'Ingest and play H.264, H.265, AV1 (AOM RTP v1.0), and Opus in browsers or OBS, with automatic on-demand Opus and AAC audio bridging.',
+          'Ingest and play H.264, H.265, AV1 (AOM RTP v1.0), and Opus in OBS or the built-in browser WHIP/WHEP UI, with automatic on-demand Opus and AAC audio bridging.',
       }),
       to: '/docs/scenarios/webrtc',
+    },
+    {
+      title: translate({
+        id: 'homepage.cap.moq.title',
+        message: 'Media over QUIC (moqt-22) with WebTransport & WebCodecs UI',
+      }),
+      desc: translate({
+        id: 'homepage.cap.moq.desc',
+        message:
+          'Single UDP port multiplexing HTTP/3 WebTransport and Raw QUIC, with MSF + LOC, auto-generated 13-day ECDSA TLS, and a built-in zero-dependency WebCodecs player and publisher.',
+      }),
+      to: '/docs/scenarios/moq',
     },
     {
       title: translate({
@@ -483,12 +516,32 @@ const FAQS = [
   {
     id: 'protocols',
     q: 'Which protocols does XIU support?',
-    a: 'XIU supports Enhanced RTMP, RTSP, WebRTC with WHIP and WHEP, SRT, HTTP-FLV, and CMAF or LL-HLS, so you can publish in one format and play back in another.',
+    a: 'XIU supports Enhanced RTMP, RTSP, WebRTC with WHIP and WHEP, SRT, Media over QUIC (moqt-22), HTTP-FLV, and CMAF or LL-HLS, so you can publish in one format and play back in another.',
+  },
+  {
+    id: 'codecs',
+    q: 'Which video and audio codecs are supported?',
+    a: 'XIU supports H.264, H.265 (HEVC), and AV1 video alongside AAC, Opus, and G.711 audio, with automatic on-demand Opus and AAC transcoding when ingest and egress codecs differ.',
+  },
+  {
+    id: 'moq',
+    q: 'Does XIU support Media over QUIC (MoQ)?',
+    a: 'Yes. XIU includes a pure Rust MoQ stack (moqt-22 + MSF + LOC) that multiplexes HTTP/3 WebTransport and Raw QUIC on a single UDP port, with automatic 13-day ECDSA self-signed TLS for local testing.',
+  },
+  {
+    id: 'webui',
+    q: 'Can I test WebRTC and MoQ directly in the browser?',
+    a: 'Yes. Both WebRTC (WHIP/WHEP) and MoQ ship with built-in zero-dependency browser player and publisher pages supporting camera, screen share, and local MP4/WebM files.',
   },
   {
     id: 'start',
     q: 'How do I run XIU?',
     a: 'You can start XIU as a single binary with port flags, configure it with a strict v2 TOML file for production, or run the multi-platform Docker image.',
+  },
+  {
+    id: 'security',
+    q: 'How do I secure streams and the management API?',
+    a: 'XIU provides per-protocol Simple and MD5 token authentication, synchronous on_publish webhook admission control, and a loopback-by-default REST API protected by Bearer tokens.',
   },
   {
     id: 'license',
@@ -520,19 +573,33 @@ function FaqSection() {
         <script type="application/ld+json">{JSON.stringify(faqSchema)}</script>
       </Head>
       <div className="container">
-        <h2 className={styles.sectionHeading}>
-          <Translate id="homepage.faq.heading">
-            Frequently asked questions about XIU
-          </Translate>
-        </h2>
-        <ul className={styles.sectionBody}>
-          {faqs.map((f) => (
-            <li key={f.id}>
-              <h3 className={styles.capTitle}>{f.q}</h3>
-              <p className={styles.capDesc}>{f.a}</p>
-            </li>
-          ))}
-        </ul>
+        <div className={styles.editorialSplit}>
+          <div className={styles.editorialLead}>
+            <h2 className={styles.sectionHeading}>
+              <Translate id="homepage.faq.heading">
+                Frequently asked questions about XIU
+              </Translate>
+            </h2>
+            <p className={styles.sectionBody}>
+              <Translate id="homepage.faq.summary">
+                Common questions about supported protocols, codecs, built-in browser tools, deployment, and security.
+              </Translate>
+            </p>
+            <Link to="/docs/faq" className={styles.inlineLink}>
+              <Translate id="homepage.faq.more">Read the full FAQ</Translate>
+              <i className="bi bi-arrow-right" />
+            </Link>
+          </div>
+
+          <ul className={styles.faqList}>
+            {faqs.map((f) => (
+              <li key={f.id} className={styles.faqItem}>
+                <h3 className={styles.capTitle}>{f.q}</h3>
+                <p className={styles.capDesc}>{f.a}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   )
@@ -604,7 +671,7 @@ export default function Home() {
       description={translate({
         id: 'homepage.meta.description',
         message:
-          'XIU is a memory-safe live media server in pure Rust with a zero-copy microkernel for RTMP, RTSP, WebRTC, SRT, HTTP-FLV, and LL-HLS.',
+          'XIU is a memory-safe live media server in pure Rust with a zero-copy microkernel for RTMP, RTSP, WebRTC, SRT, MoQ, HTTP-FLV, and LL-HLS.',
       })}
     >
       <header className={styles.hero}>
@@ -616,7 +683,7 @@ export default function Home() {
           </h1>
           <p className={styles.heroSubtitle}>
             <Translate id="homepage.hero.subtitle">
-              Pure Rust live media server with a zero-copy microkernel for Enhanced RTMP, RTSP, WebRTC, SRT, HTTP-FLV, and LL-HLS.
+              Pure Rust live media server with a zero-copy microkernel for Enhanced RTMP, RTSP, WebRTC, SRT, MoQ, HTTP-FLV, and LL-HLS.
             </Translate>
           </p>
           <div className={styles.heroAction}>

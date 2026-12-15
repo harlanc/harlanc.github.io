@@ -64,19 +64,6 @@ const footerLinks = [
     ],
   },
   {
-    title: 'About',
-    items: [
-      {
-        label: 'About XIU',
-        to: '/about',
-      },
-      {
-        label: 'Privacy Policy',
-        to: '/privacy',
-      },
-    ],
-  },
-  {
     title: 'Contact',
     items: [
       {
@@ -109,6 +96,19 @@ const footerLinks = [
         label: 'Discord',
         href: 'https://discord.gg/gS5wBRtpcB',
         target: '_blank',
+      },
+    ],
+  },
+  {
+    title: 'About',
+    items: [
+      {
+        label: 'About XIU',
+        to: '/about',
+      },
+      {
+        label: 'Privacy Policy',
+        to: '/privacy',
       },
     ],
   },
@@ -153,7 +153,7 @@ async function siteConfig() {
               applicationCategory: 'MultimediaApplication',
               operatingSystem: 'Linux, macOS, Windows',
               description:
-                'A pure Rust live media server powered by a zero-copy microkernel, supporting Enhanced RTMP, RTSP, WebRTC (WHIP/WHEP), SRT, HTTP-FLV and LL-HLS.',
+                'A pure Rust live media server powered by a zero-copy microkernel, supporting Enhanced RTMP, RTSP, WebRTC (WHIP/WHEP), SRT, Media over QUIC (MoQ), HTTP-FLV and LL-HLS.',
               url: 'https://www.openmedia.rs/',
               offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
             },
@@ -178,9 +178,9 @@ async function siteConfig() {
         respectPrefersColorScheme: true,
       },
       announcementBar: {
-        id: 'xiu_latest_release',
+        id: 'xiu_v0_17_0',
         content:
-          "<a id='announcement-link' href='https://github.com/harlanc/xiu/releases/tag/v0.16.0'>XIU v0.16.0</a> is available with Enhanced RTMP v2, Live SRT, CMAF / LL-HLS, and AV1 support.",
+          "<a id='announcement-link' href='https://github.com/harlanc/xiu/releases/tag/v0.17.0'>XIU v0.17.0</a> is available with Media over QUIC (moqt-22), built-in WebRTC & MoQ Web UIs, and 5×7 cross-protocol remuxing.",
         backgroundColor: '#10141d',
         textColor: '#e6eaf2',
       },

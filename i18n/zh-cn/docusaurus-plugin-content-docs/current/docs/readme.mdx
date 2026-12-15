@@ -5,7 +5,7 @@ import { useCurrentSidebarCategory } from '@docusaurus/theme-common'
 
 **XIU** 是使用纯 Rust 开发、基于零拷贝微内核（`xiu-core`）的高性能安全直播流媒体服务器。
 
-开箱即用支持 **RTMP / Enhanced RTMP (v1/v2)**、**RTSP**、**WebRTC (WHIP/WHEP)**、**SRT**、**HTTP-FLV** 与 **HLS / CMAF fMP4 / LL-HLS**，支持任意输入与输出协议之间的无缝互通。
+开箱即用支持 **RTMP / Enhanced RTMP (v1/v2)**、**RTSP**、**WebRTC (WHIP/WHEP)**、**SRT**、**Media over QUIC（`moqt-22` WebTransport & Raw QUIC）**、**HTTP-FLV** 与 **HLS / CMAF fMP4 / LL-HLS**，支持 `5×7 = 35` 全协议无缝互通。
 
 ## 功能特性
 
@@ -20,10 +20,15 @@ import { useCurrentSidebarCategory } from '@docusaurus/theme-common'
   - 支持通过 RESTful API 动态管理远程 RTSP 拉流任务。
 - [x] **WebRTC（WHIP / WHEP）**：
   - 支持通过 WHIP / WHEP 发布与订阅 H.264、H.265、AV1（AOM AV1 RTP v1.0）视频及 Opus / G.711 音频。
-  - 支持按需音频转码（Opus ↔ AAC）及与 RTMP / RTSP / SRT / HTTP-FLV / HLS 无缝互通。
+  - 内置零依赖浏览器 WHIP 推流器（`GET /{app}/{stream}/publish`）与 WHEP 播放器（`GET /{app}/{stream}`）。
+  - 支持按需音频转码（Opus ↔ AAC）及与 RTMP / RTSP / SRT / MoQ / HTTP-FLV / HLS 无缝互通。
 - [x] **SRT（纯安全 Rust Live SRT）**：
   - 纯安全 Rust 实现，零 C/C++ 依赖，支持基于 MPEG-TS 与 StreamID 路由（`#!::r=<app>/<stream>,m=publish|request`）的推流与拉流。
   - 支持 Passphrase AES-128 / 192 / 256 加密（`pbkeylen`：16 / 24 / 32）与可配置延迟。
+- [x] **Media over QUIC（`xmoq`：纯安全 Rust `moqt-22` + `MSF` + `LOC`）**：
+  - 单 UDP 端口同时复用 HTTP/3 WebTransport（`h3`，`WT-Protocol: moqt-22`）与 Raw QUIC（`ALPN: moqt-22`）。
+  - 支持 `PUBLISH_NAMESPACE` 反向订阅与 `PUBLISH` 直推、`.msf` 透明路由、`SUBSCRIBE_NAMESPACE` 活跃流发现，以及 H.264/H.265/AV1 + 零转码 Opus/AAC（`?audio=aac|opus`）。
+  - 自动生成 13 天 ECDSA P-256 自签证书，同端口提供 `GET /certificate.sha256` 指纹引导与内置零依赖 WebTransport + WebCodecs 推拉流页面。
 - [x] **HTTP-FLV 与 Enhanced FLV**：
   - 默认输出标准 Enhanced FLV（`hvc1`、`av01`），支持全局 `legacy_hevc` 配置及单请求 `?hevc=legacy|enhanced`、`?audio=opus` 零转码直通参数。
 - [x] **HLS / CMAF fMP4 / LL-HLS**：

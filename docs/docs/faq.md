@@ -33,7 +33,7 @@ Starting in v0.16.0, `[httpflv]` outputs standard **Enhanced FLV (`hvc1`)** by d
 
 By default, `xiu` is compiled with the `audio-transcode` feature enabled. `xiu-core` automatically creates a single shared **on-demand** `Opus ↔ AAC` transcoding bridge per stream only when a mismatched viewer connects, and tears it down when they leave.
 
-If both ingest and egress support Opus (e.g., Enhanced RTMP `Opus`, RTSP, WebRTC, or HTTP-FLV with `?audio=opus`), audio passes through with **zero transcoding**.
+If both ingest and egress support Opus (e.g., Enhanced RTMP `Opus`, RTSP, WebRTC, MoQ, or HTTP-FLV with `?audio=opus`), audio passes through with **zero transcoding**.
 
 ## Why can't I access the HTTP API from another machine?
 
@@ -45,3 +45,7 @@ Use the standard SRT Access Control syntax:
 
 - Publish: `srt://<host>:9000?streamid=#!::r=<app>/<stream>,m=publish`
 - Play: `srt://<host>:9000?streamid=#!::r=<app>/<stream>,m=request`
+
+## Why does MoQ WebTransport fail on a remote IP without `tls_cert`?
+
+Browser WebTransport and WebCodecs require a **Secure Context** (`https://` or `http://localhost`). For local testing on `localhost`, XIU automatically generates a 13-day ECDSA P-256 self-signed certificate and serves its SHA-256 fingerprint at `GET /certificate.sha256` for the built-in WebCodecs UI. For production or remote host access, configure `tls_cert` and `tls_key` under `[moq]` with a CA-trusted certificate.

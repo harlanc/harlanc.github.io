@@ -17,7 +17,7 @@ XIU 由 [harlanc](https://github.com/harlanc) 于 2020 年发起，并与社区�
 
 ## XIU 支持哪些功能？
 
-- **推流与播放：** Enhanced RTMP、RTSP、WebRTC (WHIP/WHEP)、SRT、HTTP-FLV、HLS 与 LL-HLS。
+- **推流与播放：** Enhanced RTMP、RTSP、WebRTC (WHIP/WHEP)、SRT、Media over QUIC（`moqt-22`）、HTTP-FLV、HLS 与 LL-HLS。
 - **编解码：** H.264、H.265 (HEVC)、AV1、AAC、Opus 与 G.711。
 - **运维：** Bearer 鉴权的 REST API、Prometheus 指标、推流回调、Token 鉴权、HLS 录制与 S3 上传。
 - **部署：** 单一二进制、严格校验的 v2 TOML 配置，或多平台 Docker 镜像。

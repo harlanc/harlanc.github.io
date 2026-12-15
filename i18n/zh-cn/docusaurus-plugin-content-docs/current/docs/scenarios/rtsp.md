@@ -4,7 +4,7 @@ sidebar_position: 3
 
 # RTSP
 
-XIU 支持通过 **TCP（Interleaved 模式）** 和 **UDP** 发布与订阅 **H.264 / H.265 / AAC / Opus** 直播流，并基于 `xiu-core` 零拷贝微内核无缝转换为 RTMP、WebRTC（WHEP）、SRT、HTTP-FLV 与 HLS / LL-HLS。
+XIU 支持通过 **TCP（Interleaved 模式）** 和 **UDP** 发布与订阅 **H.264 / H.265 / AAC / Opus** 直播流，并基于 `xiu-core` 零拷贝微内核无缝转换为 RTMP、WebRTC（WHEP）、SRT、MoQ、HTTP-FLV 与 HLS / LL-HLS。
 
 ## 推流
 
@@ -43,7 +43,7 @@ ffplay -i "rtsp://127.0.0.1:5544/live/test"
 
 ## 拉取远程 RTSP 流（摄像头 / NVR）
 
-你可以通过管理 API 动态将远程 IP 摄像头或上游 RTSP 服务器的流拉取到 XIU，再分发为 RTMP、WebRTC、SRT、HTTP-FLV 或 HLS（v2 配置中无需额外的 `relay_enabled` 开关）。
+你可以通过管理 API 动态将远程 IP 摄像头或上游 RTSP 服务器的流拉取到 XIU，再分发为 RTMP、WebRTC、SRT、MoQ、HTTP-FLV 或 HLS（v2 配置中无需额外的 `relay_enabled` 开关）。
 
 1. 确保 `config.toml` 中开启了 `[api]` 及需要输出的目标协议（如 `[hls]`、`[webrtc]`、`[httpflv]`）。
 2. 调用 [HTTP 管理 API](../httpapi/http-api.md#rtsp-拉流转发) 启动拉流任务：

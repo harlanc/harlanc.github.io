@@ -43,7 +43,7 @@ cargo install xiu
 ```
 
 :::tip 音频转码特性说明
-默认编译启用了 `audio-transcode` 特性，用于在 WebRTC 与 RTMP / RTSP / SRT / HTTP-FLV / HLS 之间自动进行按需 Opus ↔ AAC 音频转码。
+默认编译启用了 `audio-transcode` 特性，用于在 WebRTC、MoQ 与 RTMP / RTSP / SRT / HTTP-FLV / HLS 之间自动进行按需 Opus ↔ AAC 音频转码。
 
 如果不需要音频转码（免除 `libopus` / `fdk-aac` 依赖），可使用精简参数安装：
 
@@ -69,6 +69,7 @@ Options:
   -t, --rtsp <port>     Specify the RTSP listening port (e.g. 554).
   -w, --webrtc <port>   Specify the WebRTC (WHIP/WHEP) listening port (e.g. 8900).
   -u, --srt <port>      Specify the SRT UDP listening port (e.g. 9000).
+  -m, --moq <port>      Specify the Media over QUIC (moqt-22 + WebTransport) port (e.g. 4443).
   -f, --httpflv <port>  Specify the HTTP-FLV listening port (e.g. 8080).
   -s, --hls <port>      Specify the HLS listening port (e.g. 8081).
   -a, --api <port>      Specify the loopback management HTTP API port (e.g. 8000).
@@ -98,7 +99,7 @@ make
 1. **启动 XIU**（同时开启所有常用协议与管理 API）：
 
 ```shell
-xiu -r 1935 -t 5544 -w 8900 -u 9000 -f 8080 -s 8081 -a 8000 -l info
+xiu -r 1935 -t 5544 -w 8900 -u 9000 -m 4443 -f 8080 -s 8081 -a 8000 -l info
 ```
 
 2. **推流测试**（以 FFmpeg RTMP 推流为例）：
@@ -121,3 +122,8 @@ ffplay -i http://127.0.0.1:8080/live/test.flv
 # HLS
 ffplay -i http://127.0.0.1:8081/live/test/test.m3u8
 ```
+
+或直接在浏览器中打开内置推拉流页面（无需任何前端部署）：
+
+- **WebRTC (WHEP)**：`http://localhost:8900/live/test`（推流页：`http://localhost:8900/live/test/publish`）
+- **MoQ (WebTransport + WebCodecs)**：`http://localhost:4443/live/test`（推流页：`http://localhost:4443/live/test/publish`）

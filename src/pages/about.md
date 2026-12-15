@@ -17,7 +17,7 @@ Live video workflows usually mix several protocols: encoders such as OBS or FFmp
 
 ## What does XIU support?
 
-- **Ingest and playback:** Enhanced RTMP, RTSP, WebRTC (WHIP/WHEP), SRT, HTTP-FLV, HLS and LL-HLS.
+- **Ingest and playback:** Enhanced RTMP, RTSP, WebRTC (WHIP/WHEP), SRT, Media over QUIC (`moqt-22`), HTTP-FLV, HLS and LL-HLS.
 - **Codecs:** H.264, H.265 (HEVC), AV1, AAC, Opus and G.711.
 - **Operations:** a Bearer-protected REST API, Prometheus metrics, publish webhooks, token authentication, HLS recording and S3 upload.
 - **Deployment:** a single binary, a strict v2 TOML configuration, or the multi-platform Docker image.

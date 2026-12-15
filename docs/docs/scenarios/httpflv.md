@@ -1,10 +1,10 @@
 ---
-sidebar_position: 6
+sidebar_position: 7
 ---
 
 # HTTP-FLV & Enhanced FLV
 
-XIU delivers low-latency HTTP-FLV streams from any ingest protocol (RTMP, RTSP, WebRTC WHIP, SRT) with full **Enhanced FLV** support for modern codecs (`hvc1`, `av01`, `Opus`) as well as backward compatibility for legacy HEVC players.
+XIU delivers low-latency HTTP-FLV streams from any ingest protocol (RTMP, RTSP, WebRTC WHIP, SRT, MoQ) with full **Enhanced FLV** support for modern codecs (`hvc1`, `av01`, `Opus`) as well as backward compatibility for legacy HEVC players.
 
 ## Configuration
 

@@ -4,7 +4,7 @@ sidebar_position: 1
 
 # 鉴权说明
 
-XIU 支持 **Simple 简单密码鉴权**、**MD5 Token 鉴权** 以及 **Webhook 同步准入鉴权**，全面覆盖 `rtmp`、`rtsp`、`webrtc`、`srt`、`httpflv`、`hls` 全部协议。
+XIU 支持 **Simple 简单密码鉴权**、**MD5 Token 鉴权** 以及 **Webhook 同步准入鉴权**，全面覆盖 `rtmp`、`rtsp`、`webrtc`、`srt`、`moq`、`httpflv`、`hls` 全部协议。
 
 全局密钥配置在 `[auth]` 中，各协议通过 `[<protocol>.auth]` 独立控制推流/拉流鉴权开关与算法。
 
@@ -23,7 +23,7 @@ pull_enabled = true
 algorithm = "simple"
 ```
 
-在推/拉流 URL 中携带 `?token=...` 参数（HTTP 协议如 WHIP/WHEP 亦支持 `Authorization: Bearer <token>` 请求头）：
+在推/拉流 URL 中携带 `?token=...` 参数（HTTP 协议如 WHIP/WHEP 亦支持 `Authorization: Bearer <token>` 请求头，MoQ 还支持 MOQT `AUTHORIZATION_TOKEN (0x03)` 参数）：
 
 ```text
 rtmp://127.0.0.1:1935/live/test?token=optional-separate-push-password
@@ -32,6 +32,7 @@ http://127.0.0.1:8080/live/test.flv?token=pull-or-default-password
 http://127.0.0.1:8081/live/test/test.m3u8?token=pull-or-default-password
 http://127.0.0.1:8900/whip?app=live&stream=test&token=optional-separate-push-password
 http://127.0.0.1:8900/whep?app=live&stream=test&token=pull-or-default-password
+moqt://127.0.0.1:4443/live/test?token=pull-or-default-password
 ```
 
 ## MD5 鉴权

@@ -448,6 +448,19 @@ html[data-theme='dark'] .workbench {
   color: var(--ifm-color-primary);
 }
 
+/* FAQ Editorial List */
+.faqList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--xiu-border);
+}
+
+.faqItem {
+  padding: 1.4rem 0;
+  border-bottom: 1px solid var(--xiu-border);
+}
+
 /* Deploy Section */
 .deployGrid {
   display: grid;

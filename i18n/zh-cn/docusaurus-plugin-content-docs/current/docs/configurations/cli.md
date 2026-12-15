@@ -19,6 +19,7 @@ Options:
   -t, --rtsp <port>     Specify the RTSP listening port (e.g. 554).
   -w, --webrtc <port>   Specify the WebRTC (WHIP/WHEP) listening port (e.g. 8900).
   -u, --srt <port>      Specify the SRT UDP listening port (e.g. 9000).
+  -m, --moq <port>      Specify the Media over QUIC (moqt-22 + WebTransport) port (e.g. 4443).
   -f, --httpflv <port>  Specify the HTTP-FLV listening port (e.g. 8080).
   -s, --hls <port>      Specify the HLS listening port (e.g. 8081).
   -a, --api <port>      Specify the loopback management HTTP API port (e.g. 8000).
@@ -36,7 +37,7 @@ xiu -c /path/to/config.toml
 ```
 
 :::caution 参数互斥说明
-`-c, --config` 不能与单个端口参数（`-r`、`-t`、`-w`、`-u`、`-f`、`-s`、`-a`）或 `-l` 同时使用。使用 `-c` 时所有配置均从 TOML 文件读取。
+`-c, --config` 不能与单个端口参数（`-r`、`-t`、`-w`、`-u`、`-m`、`-f`、`-s`、`-a`）或 `-l` 同时使用。使用 `-c` 时所有配置均从 TOML 文件读取。
 :::
 
 ## 通过命令行端口启动
@@ -45,11 +46,11 @@ xiu -c /path/to/config.toml
 
 ```shell
 # 开启全部协议与本地回环管理 API
-xiu -r 1935 -t 5544 -w 8900 -u 9000 -f 8080 -s 8081 -a 8000 -l info
+xiu -r 1935 -t 5544 -w 8900 -u 9000 -m 4443 -f 8080 -s 8081 -a 8000 -l info
 ```
 
 :::info 推流协议与自动转换说明
-- 不使用 `--config` 时，必须至少开启一个**推流（输入）协议**（`--rtmp`、`--rtsp`、`--webrtc` 或 `--srt`）。
+- 不使用 `--config` 时，必须至少开启一个**推流（输入）协议**（`--rtmp`、`--rtsp`、`--webrtc`、`--srt` 或 `--moq`）。
 - 所有开启的协议都会自动接入统一的 `xiu-core` 零拷贝中心。例如运行 `xiu -r 1935 -u 9000 -s 8081`，即可通过 RTMP 或 SRT 推流，同时通过 RTMP、SRT、HLS 播放。
 - 通过命令行启动 `--api <port>` 时，管理 API 默认仅监听 `127.0.0.1:<port>`。如需修改监听地址或配置 Bearer `token`，请使用配置文件。
 :::

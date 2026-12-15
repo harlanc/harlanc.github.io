@@ -4,7 +4,7 @@ sidebar_position: 2
 
 # 配置文件 (v2 TOML)
 
-XIU 使用严格校验的 **v2 TOML** 配置格式（`#[serde(deny_unknown_fields)]`）。任何未知字段或旧版 v1 字段都会在启动时立即报错（Fail-Fast），并且所有 TCP/UDP 监听端口及 HLS TLS 证书会在服务启动前完成同步预绑定与校验。
+XIU 使用严格校验的 **v2 TOML** 配置格式（`#[serde(deny_unknown_fields)]`）。任何未知字段或旧版 v1 字段都会在启动时立即报错（Fail-Fast），并且所有 TCP/UDP 监听端口及 HLS / MoQ TLS 证书会在服务启动前完成同步预绑定与校验。
 
 :::tip 从 v0.14 及更早版本升级？
 请查阅 [v1 → v2 迁移指南](./migration-v2.md) 查看完整的配置字段与 API 映射对照表。
@@ -41,6 +41,16 @@ latency_ms = 120
 # pbkeylen = 16
 initial_gops = 1
 ring_capacity = 2048
+
+[moq]
+enabled = true
+bind = "0.0.0.0"
+port = 4443              # UDP QUIC（ALPN: h3 + moqt-22）；web_ui=true 时同端口 TCP 提供 /certificate.sha256 与 WebCodecs UI
+web_ui = true
+initial_gops = 1
+ring_capacity = 2048
+# tls_cert = "/path/to/fullchain.pem"
+# tls_key  = "/path/to/privkey.pem"
 
 [httpflv]
 enabled = true
@@ -162,6 +172,28 @@ initial_gops = 1        # 新订阅者接入发送的初始 GOP 数（默认 1�
 ring_capacity = 2048    # GopRingBuffer 容量（默认 2048）
 
 [srt.auth]
+pull_enabled = false
+push_enabled = false
+algorithm = "simple"
+```
+
+### `[moq]`
+
+```toml
+[moq]
+enabled = true          # 是否启用 Media over QUIC（HTTP/3 WebTransport 与 Raw QUIC）
+bind = "0.0.0.0"        # 监听网卡 IP（默认 "0.0.0.0"，双栈自动升级为 "[::]"）
+port = 4443             # UDP QUIC 端口及可选同端口 TCP HTTP 辅助端口（默认 4443）
+web_ui = true           # 同端口 TCP 提供 GET /certificate.sha256 与内置 WebCodecs UI（默认 true）
+initial_gops = 1        # 新订阅者接入时发送的缓存 GOP 数（默认 1）
+ring_capacity = 2048    # MoQ 推流分配的 GopRingBuffer 容量（默认 2048）
+
+# 可选 PEM 证书链与私钥：
+# 必须同时配置或同时省略（省略时自动生成 Chrome 兼容的 13 天 ECDSA P-256 自签证书）：
+# tls_cert = "/path/to/fullchain.pem"
+# tls_key  = "/path/to/privkey.pem"
+
+[moq.auth]
 pull_enabled = false
 push_enabled = false
 algorithm = "simple"
