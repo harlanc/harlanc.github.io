@@ -30,7 +30,9 @@ port = 5544
 [webrtc]
 enabled = true
 bind = "0.0.0.0"
-port = 8900
+port = 8900              # HTTP 信令（/whip, /whep）与内置浏览器推拉流页面（TCP）
+# udp_port = 8900        # 可选：单端口复用 WebRTC 媒体 UDP 端口（默认与 `port` 相同，即 8900/udp）
+# public_ips = ["203.0.113.10"] # 可选：1:1 NAT 公网 IP 列表，用于宣告 ICE Host Candidate
 
 [srt]
 enabled = true
@@ -93,7 +95,17 @@ password = ""
 # push_password = ""
 
 [log]
-level = "info"
+level = "info"           # trace | debug | info | warn | error
+# filter = "info,rtmp=debug" # 可选：细粒度 EnvFilter 规则（RUST_LOG 环境变量优先级更高）
+format = "text"          # "text"（默认）| "json"（结构化 JSON，自动展平 span 字段与 trace_id）
+console = true           # 是否输出到标准输出（可与 [log.file] 同时开启）
+
+[log.file]
+enabled = false
+rotate = "day"           # "day" | "hour" | "minute" | "never"
+path = "./logs"
+max_files = 7            # 保留最近 N 个轮转日志文件（0 表示不清理）
+prefix = "xiu"           # 文件名模式：<prefix>.YYYY-MM-DD.log
 ```
 
 ---
@@ -146,9 +158,11 @@ algorithm = "simple"
 
 ```toml
 [webrtc]
-enabled = true          # 是否启用 WebRTC WHIP / WHEP 服务
-bind = "0.0.0.0"
-port = 8900             # 默认 8900
+enabled = true                  # 是否启用 Sans-IO WebRTC WHIP / WHEP 信令与单 UDP 端口媒体服务
+bind = "0.0.0.0"                # 监听网卡 IP（默认 "0.0.0.0"）
+port = 8900                     # HTTP 信令（/whip, /whep）与内置 Web UI 的 TCP 端口（默认 8900）
+# udp_port = 8900               # 可选：单端口复用媒体 UDP 端口（默认与 `port` 相同，启动时预绑定校验）
+# public_ips = ["203.0.113.10"] # 可选：1:1 NAT 公网 IP 列表，用于宣告 ICE Host Candidate
 
 [webrtc.auth]
 pull_enabled = false
@@ -292,12 +306,19 @@ push_password = ""      # 可选：simple 算法独立的推流密码（实现�
 
 ### `[log]`
 
+XIU 采用非阻塞结构化 `tracing` 日志架构，支持跨异步任务 `trace_id` 关联以及通过 `GET/PUT /api/log` 运行时热更新日志级别（详见 [HTTP 管理 API](../httpapi/http-api.md#运行时日志级别热更新)）。
+
 ```toml
 [log]
-level = "info"          # "trace" | "debug" | "info" | "warn" | "error"
+level = "info"               # "trace" | "debug" | "info" | "warn" | "error"（默认 "info"）
+# filter = "info,rtmp=debug" # 可选：细粒度 EnvFilter 规则（RUST_LOG 环境变量优先级更高）
+format = "text"              # "text"（默认）| "json"（结构化 JSON，自动展平 span 字段与 trace_id）
+console = true               # 是否输出到标准输出（默认 true，可与 [log.file] 同时开启）
 
 [log.file]
-enabled = false         # 是否写入轮转日志文件（开启后不再输出到控制台）
-rotate = "hour"         # "day" | "hour" | "minute"
-path = "./logs"
+enabled = false              # 是否通过非阻塞后台写入线程输出到轮转日志文件
+rotate = "day"               # "day"（默认）| "hour" | "minute" | "never"
+path = "./logs"              # 日志文件目录（默认 "./logs"）
+max_files = 7                # 保留最近 N 个轮转日志文件（默认 7；0 表示不清理）
+prefix = "xiu"               # 日志文件前缀，如 <prefix>.YYYY-MM-DD.log（默认 "xiu"）
 ```

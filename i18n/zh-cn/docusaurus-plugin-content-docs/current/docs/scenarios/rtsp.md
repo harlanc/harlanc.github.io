@@ -4,7 +4,7 @@ sidebar_position: 3
 
 # RTSP
 
-XIU 支持通过 **TCP（Interleaved 模式）** 和 **UDP** 发布与订阅 **H.264 / H.265 / AAC / Opus** 直播流，并基于 `xiu-core` 零拷贝微内核无缝转换为 RTMP、WebRTC（WHEP）、SRT、MoQ、HTTP-FLV 与 HLS / LL-HLS。
+XIU 支持通过 **TCP（Interleaved 模式）** 和 **UDP** 发布与订阅 **H.264 / H.265 / AV1（RFC 9628）/ AAC / Opus / G.711（PCMA / PCMU）** 直播流，并基于 `xiu-core` 零拷贝微内核无缝转换为 RTMP、WebRTC（WHEP）、SRT、MoQ、HTTP-FLV 与 HLS / LL-HLS。
 
 ## 推流
 

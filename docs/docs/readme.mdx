@@ -16,9 +16,10 @@ It supports **RTMP / Enhanced RTMP (v1/v2)**, **RTSP**, **WebRTC (WHIP/WHEP)**, 
   - Per-connection FourCC / `FourCcInfoMap` / `capsEx` capability negotiation (automatic `0x1C` fallback for legacy clients), `ModEx` nanosecond timestamps, Multitrack default track ingest, HDR `colorInfo` metadata, and graceful `ReconnectRequest`.
   - Cluster relay (static push & pull with Enhanced RTMP capability negotiation).
 - [x] **RTSP**:
-  - Publish and subscribe H.265 / H.264 / AAC / Opus over TCP (Interleaved) and UDP.
+  - Publish and subscribe H.265 / H.264 / AV1 / AAC / Opus / G.711 over TCP (Interleaved) and UDP.
   - Dynamic remote RTSP pull relays managed via RESTful API.
 - [x] **WebRTC (WHIP / WHEP)**:
+  - Sans-IO single-UDP-port media multiplexing (`udp_port`, `public_ips` 1:1 NAT host candidates) with fail-fast pre-binding.
   - Publish and subscribe H.264, H.265, and AV1 (AOM AV1 RTP v1.0) video + Opus / G.711 audio.
   - Built-in zero-dependency WHIP/WHEP browser player (`GET /{app}/{stream}`) and publisher (`GET /{app}/{stream}/publish`).
   - Automatic on-demand audio transcoding (Opus ↔ AAC) for seamless interop with RTMP / RTSP / SRT / MoQ / HTTP-FLV / HLS.
@@ -36,6 +37,7 @@ It supports **RTMP / Enhanced RTMP (v1/v2)**, **RTSP**, **WebRTC (WHIP/WHEP)**, 
   - On-demand (`on_demand` with idle auto-reclaim) and eager recording (`eager_record`) modes, plus optional S3-compatible object storage upload.
 - [x] **Operations & Security**:
   - CLI and strict v2 TOML configuration with fail-fast validation.
+  - Non-blocking structured `tracing` logs (Text / JSON, file rotation, cross-task `trace_id`) with runtime hot-reload via `GET/PUT /api/log`.
   - RESTful management HTTP API with Bearer token auth and Prometheus `/metrics`.
   - Webhooks: synchronous `on_publish` admission control + async `on_unpublish`, `on_play`, `on_stop`, `on_hls` events.
   - Token authentication (Simple / MD5 / separate `push_password`).

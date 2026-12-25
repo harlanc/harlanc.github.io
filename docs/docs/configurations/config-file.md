@@ -30,7 +30,9 @@ port = 5544
 [webrtc]
 enabled = true
 bind = "0.0.0.0"
-port = 8900
+port = 8900              # HTTP signaling (/whip, /whep) & built-in browser publish/play Web UI (TCP)
+# udp_port = 8900        # Optional single multiplexed WebRTC media UDP port (defaults to `port`, i.e. 8900/udp)
+# public_ips = ["203.0.113.10"] # Optional 1:1 NAT public IP(s) advertised as ICE Host Candidates
 
 [srt]
 enabled = true
@@ -93,7 +95,17 @@ password = ""
 # push_password = ""
 
 [log]
-level = "info"
+level = "info"           # trace | debug | info | warn | error
+# filter = "info,rtmp=debug" # Optional fine-grained EnvFilter directive (RUST_LOG env overrides)
+format = "text"          # "text" (default) | "json" (structured JSON with flattened active span fields)
+console = true           # Output to stdout (can remain enabled alongside [log.file])
+
+[log.file]
+enabled = false
+rotate = "day"           # "day" | "hour" | "minute" | "never"
+path = "./logs"
+max_files = 7            # Retain latest N rotated log files (0 disables cleanup)
+prefix = "xiu"           # File pattern: <prefix>.YYYY-MM-DD.log
 ```
 
 ---
@@ -146,9 +158,11 @@ algorithm = "simple"
 
 ```toml
 [webrtc]
-enabled = true          # Enable WebRTC WHIP/WHEP HTTP signaling & media server
-bind = "0.0.0.0"
-port = 8900             # Default: 8900
+enabled = true                  # Enable Sans-IO WebRTC WHIP/WHEP signaling & single-UDP-port media server
+bind = "0.0.0.0"                # Bind IP address (default: "0.0.0.0")
+port = 8900                     # HTTP signaling (/whip, /whep) & built-in Web UI TCP port (default: 8900)
+# udp_port = 8900               # Optional single multiplexed media UDP port (defaults to `port`, pre-bound at startup)
+# public_ips = ["203.0.113.10"] # Optional 1:1 NAT public IP(s) advertised as ICE Host Candidates
 
 [webrtc.auth]
 pull_enabled = false
@@ -292,12 +306,19 @@ push_password = ""      # Optional: separate password for push when using "simpl
 
 ### `[log]`
 
+XIU uses non-blocking structured `tracing` logging with cross-task `trace_id` propagation and runtime hot-reload via `GET/PUT /api/log` (see [HTTP API](../httpapi/http-api.md#runtime-log-filter)).
+
 ```toml
 [log]
-level = "info"          # "trace" | "debug" | "info" | "warn" | "error"
+level = "info"               # "trace" | "debug" | "info" | "warn" | "error" (default: "info")
+# filter = "info,rtmp=debug" # Optional fine-grained EnvFilter directive (RUST_LOG env var takes precedence)
+format = "text"              # "text" (default) | "json" (structured JSON with flattened span fields & trace_id)
+console = true               # Output to stdout (default: true; can remain enabled alongside [log.file])
 
 [log.file]
-enabled = false         # Write logs to rotating files instead of stdout
-rotate = "hour"         # "day" | "hour" | "minute"
-path = "./logs"
+enabled = false              # Write logs to rotating files via a non-blocking background writer
+rotate = "day"               # "day" (default) | "hour" | "minute" | "never"
+path = "./logs"              # Directory for log files (default: "./logs")
+max_files = 7                # Retain latest N rotated log files (default: 7; 0 disables cleanup)
+prefix = "xiu"               # File prefix, e.g. <prefix>.YYYY-MM-DD.log (default: "xiu")
 ```

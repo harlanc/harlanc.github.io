@@ -190,6 +190,44 @@ Response (`200 OK`):
 
 ---
 
+### Runtime Log Filter
+
+Inspect or hot-reload the active `tracing` `EnvFilter` directive at runtime without restarting XIU. All API responses also echo an `X-Trace-Id` header (honoring incoming `X-Trace-Id` or `X-Request-Id`) for log correlation.
+
+#### Get Current Log Filter
+
+```shell
+curl http://127.0.0.1:8000/api/log
+```
+
+Response (`200 OK`):
+
+```json
+{
+  "filter": "info"
+}
+```
+
+#### Update Log Filter
+
+```shell
+curl -X PUT http://127.0.0.1:8000/api/log \
+  -H "Content-Type: application/json" \
+  -d '{ "filter": "info,rtmp=debug,xwebrtc=debug" }'
+```
+
+Response (`200 OK`):
+
+```json
+{
+  "filter": "info,rtmp=debug,xwebrtc=debug"
+}
+```
+
+Returns `400 Bad Request` if the filter directive syntax is invalid.
+
+---
+
 ## Prometheus Metrics (`GET /metrics`)
 
 XIU exposes Prometheus text exposition metrics (`text/plain; version=0.0.4`):

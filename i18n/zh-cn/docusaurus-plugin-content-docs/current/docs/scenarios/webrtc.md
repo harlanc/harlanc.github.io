@@ -14,6 +14,22 @@ XIU 原生实现了标准的 **WHIP**（WebRTC-HTTP Ingestion Protocol）与 **W
   - 通过 WHIP 推送的流可直接以 Enhanced RTMP、RTSP、SRT、**MoQ**、HTTP-FLV 和 HLS / LL-HLS 播放。
   - 通过 RTMP、RTSP、SRT 或 **MoQ** 推送的 AAC 音频流，在浏览器通过 WHEP 播放时自动触发按需 **AAC → Opus** 音频转码（默认 `audio-transcode` 特性）。
 
+## 单 UDP 端口复用与公网 NAT 部署
+
+XIU 的 WebRTC 引擎（`xwebrtc`）基于 **Sans-IO** 架构与 `ICE-Lite` **单 UDP 端口复用**设计：
+
+- **极简防火墙配置**：所有并发 WHIP / WHEP 媒体会话复用同一个启动预绑定的 UDP 端口（`udp_port`，默认与 HTTP 信令 `port` 相同，即仅需放行 `8900/tcp` + `8900/udp`），无需开放大范围随机 UDP 端口段。
+- **1:1 NAT / 云服务器部署**：在云服务器内网或 Docker 端口映射场景下，在 `[webrtc]` 中配置 `public_ips` 即可将公网 IP 宣告为 ICE Host Candidate：
+
+```toml
+[webrtc]
+enabled = true
+bind = "0.0.0.0"
+port = 8900
+# udp_port = 8900
+public_ips = ["203.0.113.10"]
+```
+
 ## 信令接口
 
 XIU 支持标准 HTTP `POST`（SDP Offer → `201 Created` SDP Answer）、`PATCH`（Trickle ICE）与 `DELETE`（会话释放），兼容以下三种路径风格：

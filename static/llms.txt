@@ -1,6 +1,6 @@
 # XIU
 
-> XIU is a pure Rust live media server powered by a zero-copy microkernel. It supports Enhanced RTMP, RTSP, WebRTC (WHIP/WHEP), SRT, HTTP-FLV and LL-HLS.
+> XIU is a pure Rust live media server powered by a zero-copy microkernel. It supports Enhanced RTMP, RTSP, WebRTC (WHIP/WHEP), SRT, Media over QUIC (moqt-22), HTTP-FLV and LL-HLS.
 
 ## Docs
 

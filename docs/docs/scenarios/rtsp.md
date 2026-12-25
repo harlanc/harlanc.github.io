@@ -4,7 +4,7 @@ sidebar_position: 3
 
 # RTSP
 
-XIU supports publishing and subscribing **H.264 / H.265 / AAC / Opus** streams over both **TCP (Interleaved)** and **UDP**, with zero-copy integration into `xiu-core` for full cross-protocol conversion to RTMP, WebRTC (WHEP), SRT, MoQ, HTTP-FLV, and HLS / LL-HLS.
+XIU supports publishing and subscribing **H.264 / H.265 / AV1 (RFC 9628) / AAC / Opus / G.711 (PCMA / PCMU)** streams over both **TCP (Interleaved)** and **UDP**, with zero-copy integration into `xiu-core` for full cross-protocol conversion to RTMP, WebRTC (WHEP), SRT, MoQ, HTTP-FLV, and HLS / LL-HLS.
 
 ## Push (Publish)
 

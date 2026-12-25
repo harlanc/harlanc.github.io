@@ -190,6 +190,44 @@ curl -X DELETE http://127.0.0.1:8000/api/relays/rtsp-pull/cam-01
 
 ---
 
+### 运行时日志级别热更新
+
+无需重启服务，即可在运行时查询或动态调整全局及模块级 `tracing` `EnvFilter` 规则。此外，管理 API 会自动透传或生成 `X-Trace-Id` 响应头（支持读取请求头 `X-Trace-Id` / `X-Request-Id`）以便与结构化日志联动排查。
+
+#### 查询当前日志过滤规则
+
+```shell
+curl http://127.0.0.1:8000/api/log
+```
+
+响应（`200 OK`）：
+
+```json
+{
+  "filter": "info"
+}
+```
+
+#### 动态更新日志过滤规则
+
+```shell
+curl -X PUT http://127.0.0.1:8000/api/log \
+  -H "Content-Type: application/json" \
+  -d '{ "filter": "info,rtmp=debug,xwebrtc=debug" }'
+```
+
+响应（`200 OK`）：
+
+```json
+{
+  "filter": "info,rtmp=debug,xwebrtc=debug"
+}
+```
+
+若过滤规则语法无效，返回 `400 Bad Request`。
+
+---
+
 ## Prometheus 监控指标（`GET /metrics`）
 
 XIU 原生导出 Prometheus 文本格式指标（`text/plain; version=0.0.4`）：

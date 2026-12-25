@@ -14,6 +14,22 @@ XIU implements standard **WHIP** (WebRTC-HTTP Ingestion Protocol) and **WHEP** (
   - WHIP streams can be played directly via Enhanced RTMP, RTSP, SRT, **MoQ**, HTTP-FLV, and HLS / LL-HLS.
   - Streams ingested via RTMP, RTSP, SRT, or **MoQ** can be played via WHEP in browsers with automatic on-demand **AAC → Opus** audio transcoding (when compiled with the default `audio-transcode` feature).
 
+## Single-UDP-Port Multiplexing & NAT Deployment
+
+XIU's WebRTC engine (`xwebrtc`) is built on a **Sans-IO** architecture with `ICE-Lite` and **single-UDP-port multiplexing**:
+
+- **Minimal firewall footprint**: All concurrent WHIP/WHEP media sessions share a single pre-bound UDP port (`udp_port`, defaulting to the HTTP signaling `port`, i.e. `8900/tcp` + `8900/udp`), eliminating ephemeral UDP port ranges.
+- **1:1 NAT / Cloud deployment**: Set `public_ips` in `[webrtc]` to advertise your server's public IPv4/IPv6 address(es) as ICE Host Candidates when running behind cloud NAT or Docker port mapping:
+
+```toml
+[webrtc]
+enabled = true
+bind = "0.0.0.0"
+port = 8900
+# udp_port = 8900
+public_ips = ["203.0.113.10"]
+```
+
 ## Signaling Endpoints
 
 XIU accepts standard HTTP `POST` (SDP Offer → `201 Created` SDP Answer), `PATCH` (Trickle ICE), and `DELETE` (session teardown) on any of the following path conventions:
