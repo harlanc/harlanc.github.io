@@ -1,1 +1,0 @@
-"use strict";(self.webpackChunkxiu_docs=self.webpackChunkxiu_docs||[]).push([[871],{7757:e=>{e.exports=JSON.parse('{"name":"docusaurus-theme-search-algolia","id":"default"}')}}]);
