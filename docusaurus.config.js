@@ -178,9 +178,9 @@ async function siteConfig() {
         respectPrefersColorScheme: true,
       },
       announcementBar: {
-        id: 'xiu_v0_17_0',
+        id: 'xiu_v0_18_0',
         content:
-          "<a id='announcement-link' href='https://github.com/harlanc/xiu/releases/tag/v0.17.0'>XIU v0.17.0</a> is available with Media over QUIC (moqt-22), built-in WebRTC & MoQ Web UIs, and 5×7 cross-protocol remuxing.",
+          "<a id='announcement-link' href='https://github.com/harlanc/xiu/releases/tag/v0.18.0'>XIU v0.18.0</a> is available with Sans-IO single-UDP-port WebRTC, RTSP AV1 & zero-copy xrtp, structured tracing logs (/api/log), and native bytes I/O.",
         backgroundColor: '#10141d',
         textColor: '#e6eaf2',
       },

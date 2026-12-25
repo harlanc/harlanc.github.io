@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 
 export const FALLBACK_RELEASE = {
-  version: 'v0.17.0',
-  url: 'https://github.com/harlanc/xiu/releases/tag/v0.17.0',
+  version: 'v0.18.0',
+  url: 'https://github.com/harlanc/xiu/releases/tag/v0.18.0',
 }
 
 const CACHE_KEY = 'xiu_latest_release_v1'
