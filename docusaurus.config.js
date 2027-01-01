@@ -178,9 +178,9 @@ async function siteConfig() {
         respectPrefersColorScheme: true,
       },
       announcementBar: {
-        id: 'xiu_v0_18_0',
+        id: 'xiu_v0_18_1',
         content:
-          "<a id='announcement-link' href='https://github.com/harlanc/xiu/releases/tag/v0.18.0'>XIU v0.18.0</a> is available with Sans-IO single-UDP-port WebRTC, RTSP AV1 & zero-copy xrtp, structured tracing logs (/api/log), and native bytes I/O.",
+          "<a id='announcement-link' href='https://github.com/harlanc/xiu/releases/tag/v0.18.1'>XIU v0.18.1</a> is available with configurable [runtime] tuning, TCP merged writes, aged GOP eviction, and SRT/WebRTC/MoQ memory optimizations — <a href='/docs/benchmarks'>see benchmarks</a>.",
         backgroundColor: '#10141d',
         textColor: '#e6eaf2',
       },
