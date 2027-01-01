@@ -10,7 +10,7 @@ It supports **RTMP / Enhanced RTMP (v1/v2)**, **RTSP**, **WebRTC (WHIP/WHEP)**, 
 ## Features
 
 - [x] **Cross-platform**: Linux, macOS, and Windows.
-- [x] **Zero-Copy Microkernel (`xiu-core`)**: Lock-free `GopRingBuffer` GOP cache for instant playback and unified `StreamKey` (`<app>/<stream>`) routing.
+- [x] **Zero-Copy Microkernel (`xiu-core`)**: Lock-free `GopRingBuffer` GOP cache (with optional 0-GOP mode), cancel-safe TCP merged writes, configurable single/multi-thread Tokio `[runtime]`, and unified `StreamKey` (`<app>/<stream>`) routing. See [Performance Benchmarks](./benchmarks.md).
 - [x] **RTMP & Enhanced RTMP (v1/v2)**:
   - Publish and subscribe H.264 (`avc1`), H.265 (`hvc1` & legacy `CodecID=12`), AV1 (`av01`), AAC (`mp4a`), and zero-transcode Opus (`Opus`).
   - Per-connection FourCC / `FourCcInfoMap` / `capsEx` capability negotiation (automatic `0x1C` fallback for legacy clients), `ModEx` nanosecond timestamps, Multitrack default track ingest, HDR `colorInfo` metadata, and graceful `ReconnectRequest`.

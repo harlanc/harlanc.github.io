@@ -696,6 +696,13 @@ export default function Home() {
               <Translate id="homepage.hero.quickstart">Quick Start</Translate>
               <i className="bi bi-arrow-right" />
             </Link>
+            <Link
+              className={styles.secondaryButton}
+              to="/docs/benchmarks"
+            >
+              <i className="bi bi-speedometer2" />
+              <Translate id="homepage.hero.benchmarks">Benchmarks</Translate>
+            </Link>
           </div>
 
           <SignalWorkbench />

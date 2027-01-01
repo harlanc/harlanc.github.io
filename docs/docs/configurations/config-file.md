@@ -15,6 +15,12 @@ See the [v1 → v2 Migration Guide](./migration-v2.md) for a complete field-by-f
 ```toml title="config.toml"
 # xiu v2 configuration (StreamKey = "<app>/<stream>")
 
+[runtime]
+mode = "multi"           # "multi" (default, multi-thread Tokio) | "current" (single-thread Tokio, lowest CPU under single-core load)
+# worker_threads = 4     # Optional worker thread count when mode = "multi" (defaults to CPU core count)
+merged_write_ms = 100    # TCP egress (HTTP-FLV/RTMP/RTSP-TCP) steady-state coalescing window in ms (0 disables; auto-disabled for RTSP-UDP)
+gop_cache = true         # Retain recent GOPs when no readers are attached (false = 0-GOP cache, lowest idle RSS)
+
 [rtmp]
 enabled = true
 bind = "0.0.0.0"
@@ -111,6 +117,25 @@ prefix = "xiu"           # File pattern: <prefix>.YYYY-MM-DD.log
 ---
 
 ## Section Reference
+
+### `[runtime]`
+
+Controls Tokio runtime threading and `xiu-core` ring-buffer delivery defaults. Environment variables override CLI flags, which override `config.toml` (`ENV > CLI > config.toml > defaults`).
+
+```toml
+[runtime]
+mode = "multi"           # "multi" (default) | "current" (single-thread Tokio; alias "single")
+# worker_threads = 4     # Optional worker thread count when mode = "multi" (must be >= 1)
+merged_write_ms = 100    # Steady-state TCP coalescing window in ms (default: 100; 0 disables)
+gop_cache = true         # Retain recent GOPs when no readers are attached (default: true)
+```
+
+| Field | Env Override | Default | Description |
+| :--- | :--- | :---: | :--- |
+| `mode` | `XIU_RUNTIME` (or `--runtime`) | `"multi"` | `"multi"` scales crypto-heavy workloads (WebRTC/MoQ/SRT-AES) across cores; `"current"` eliminates cross-core scheduling overhead and cuts CPU by 35%–55% under single-core loads. |
+| `worker_threads` | `XIU_WORKER_THREADS` | CPU cores | Optional Tokio worker thread count when `mode = "multi"`. |
+| `merged_write_ms` | `XIU_MERGED_WRITE_MS` | `100` | Coalesces steady-state frames for HTTP-FLV, RTMP, and RTSP-over-TCP to reduce `writev` syscalls. Initial GOP always flushes immediately (zero TTFF penalty); automatically disabled (`0`) for RTSP-over-UDP. |
+| `gop_cache` | `XIU_GOP_CACHE` | `true` | When `true`, idle streams retain the latest 3 GOPs (enabling instant playback and immediate on-demand HLS first-segment cut). When `false` (0-GOP), idle frames are dropped immediately and cached history is purged when the last reader disconnects. |
 
 ### `[rtmp]`
 

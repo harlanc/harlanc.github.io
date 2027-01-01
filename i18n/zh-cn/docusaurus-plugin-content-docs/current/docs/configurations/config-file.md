@@ -15,6 +15,12 @@ XIU 使用严格校验的 **v2 TOML** 配置格式（`#[serde(deny_unknown_field
 ```toml title="config.toml"
 # xiu v2 configuration (StreamKey = "<app>/<stream>")
 
+[runtime]
+mode = "multi"           # "multi"（默认多线程 Tokio） | "current"（单线程 Tokio，单核负载下 CPU 最低）
+# worker_threads = 4     # 可选：mode = "multi" 时指定工作线程数（默认等于 CPU 核数）
+merged_write_ms = 100    # TCP 出站（HTTP-FLV/RTMP/RTSP-TCP）稳态合并写窗口 ms（0 关闭；RTSP-UDP 自动关闭）
+gop_cache = true         # 无订阅者时保留最近 GOP（false = 0-GOP 缓存，空闲推流内存最低）
+
 [rtmp]
 enabled = true
 bind = "0.0.0.0"
@@ -111,6 +117,25 @@ prefix = "xiu"           # 文件名模式：<prefix>.YYYY-MM-DD.log
 ---
 
 ## 各配置节详细说明
+
+### `[runtime]`
+
+控制 Tokio 运行时线程模型与 `xiu-core` 环形缓冲的全局分发策略。配置生效优先级为 **`环境变量 > CLI > config.toml > 默认值`**。
+
+```toml
+[runtime]
+mode = "multi"           # "multi"（默认）| "current"（单线程 Tokio，别名 "single"）
+# worker_threads = 4     # 可选：mode = "multi" 时的工作线程数（须 >= 1）
+merged_write_ms = 100    # TCP 稳态合并写窗口 ms（默认 100；0 表示关闭）
+gop_cache = true         # 无订阅者时是否保留最近 GOP（默认 true）
+```
+
+| 字段 | 环境变量覆盖 | 默认值 | 说明 |
+| :--- | :--- | :---: | :--- |
+| `mode` | `XIU_RUNTIME`（或 `--runtime`） | `"multi"` | `"multi"` 适合需要吃满多核的加密密集型负载（WebRTC / MoQ / SRT-AES）；`"current"` 消除跨核调度与缓存行抖动，在单核负载下可降 35%~55% CPU。 |
+| `worker_threads` | `XIU_WORKER_THREADS` | CPU 核数 | `mode = "multi"` 时可选指定 Tokio 工作线程数。 |
+| `merged_write_ms` | `XIU_MERGED_WRITE_MS` | `100` | 对 HTTP-FLV、RTMP、RTSP-over-TCP 的稳态发包合并写出，显著降低 `writev` 系统调用；首屏 GOP 始终立即发送（零 TTFF 惩罚）；RTSP-over-UDP 自动禁用（`0`）。 |
+| `gop_cache` | `XIU_GOP_CACHE` | `true` | `true` 时空闲流保留最近 3 个 GOP（兼顾秒开与按需 HLS 立即切首片）；`false`（0-GOP 模式）时无读者直接丢弃且最后一位观众离开后立刻清空历史帧，内存最低。 |
 
 ### `[rtmp]`
 

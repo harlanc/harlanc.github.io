@@ -10,7 +10,7 @@ import { useCurrentSidebarCategory } from '@docusaurus/theme-common'
 ## 功能特性
 
 - [x] **多平台支持**：Linux、macOS、Windows。
-- [x] **零拷贝微内核（`xiu-core`）**：无锁 `GopRingBuffer` 秒开 GOP 缓存，统一 `StreamKey`（`<app>/<stream>`）路由。
+- [x] **零拷贝微内核（`xiu-core`）**：无锁 `GopRingBuffer` GOP 缓存（支持可选 0-GOP 模式）、可取消安全的 TCP 合并写、可配置单/多线程 Tokio `[runtime]` 与统一 `StreamKey`（`<app>/<stream>`）路由，详见 [性能基准测试](./benchmarks.md)。
 - [x] **RTMP 与 Enhanced RTMP（v1/v2）**：
   - 支持发布与订阅 H.264（`avc1`）、H.265（`hvc1` 及传统 `CodecID=12`）、AV1（`av01`）、AAC（`mp4a`）与零转码 Opus（`Opus`）直播流。
   - 支持连接级 FourCC / `FourCcInfoMap` / `capsEx` 能力协商（对传统客户端自动回退 `0x1C`）、`ModEx` 纳秒时间戳偏移、`Multitrack` 默认主轨解析、HDR `colorInfo` 元数据透传与停机 `ReconnectRequest` 优雅重连通知。

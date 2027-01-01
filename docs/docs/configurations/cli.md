@@ -24,6 +24,7 @@ Options:
   -s, --hls <port>      Specify the HLS listening port (e.g. 8081).
   -a, --api <port>      Specify the loopback management HTTP API port (e.g. 8000).
   -l, --log <level>     Specify the log level. [possible values: trace, debug, info, warn, error]
+      --runtime <mode>  Specify the Tokio runtime mode. [possible values: multi, current, single]
   -h, --help            Print help
   -V, --version         Print version
 ```
@@ -34,11 +35,27 @@ For production deployments (auth, TLS, LL-HLS, SRT encryption, webhooks, S3 uplo
 
 ```shell
 xiu -c /path/to/config.toml
+
+# Override only the Tokio runtime mode without editing config.toml
+xiu -c /path/to/config.toml --runtime current
 ```
 
 :::caution Mutual Exclusion
-`-c, --config` cannot be combined with individual port flags (`-r`, `-t`, `-w`, `-u`, `-m`, `-f`, `-s`, `-a`) or `-l`. All settings must live in the TOML file when `-c` is used.
+`-c, --config` cannot be combined with individual port flags (`-r`, `-t`, `-w`, `-u`, `-m`, `-f`, `-s`, `-a`) or `-l`. All protocol settings must live in the TOML file when `-c` is used. `--runtime` **can** be combined with `-c` to override `[runtime].mode`.
 :::
+
+## Runtime Mode & Environment Overrides
+
+XIU supports selecting the Tokio scheduler mode and tuning key hot-path parameters via CLI flags or environment variables (precedence: **`ENV > CLI > config.toml > defaults`**):
+
+| Setting | CLI Flag | Environment Variable | Values / Default |
+| :--- | :--- | :--- | :--- |
+| Tokio scheduler mode | `--runtime <mode>` | `XIU_RUNTIME` | `multi` *(default)* \| `current` (alias `single`) |
+| Multi-thread worker count | — | `XIU_WORKER_THREADS` | Positive integer (default: host vCPU count) |
+| TCP merged-write window (ms) | — | `XIU_MERGED_WRITE_MS` | `100` *(default; `0` disables)* |
+| Idle GOP cache retention | — | `XIU_GOP_CACHE` | `true` / `1` *(default)* \| `false` / `0` |
+
+See the [`[runtime]` configuration reference](./config-file.md#runtime) and [Performance Benchmarks](../benchmarks.md#5-production-runtime-tuning-runtime) for guidance on choosing `current` vs `multi`.
 
 ## Starting with Command-Line Flags
 
