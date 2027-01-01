@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Flamegraph Viewer</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #eeeeee;
+      overflow-x: hidden;
+    }
+    iframe {
+      display: block;
+      width: 100%;
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.hash.slice(1) || window.location.search);
+      const file = params.get('file');
+      if (!file || !/^[a-z0-9_]+\.svg$/i.test(file)) {
+        return;
+      }
+      const frame = document.createElement('iframe');
+      frame.src = '/img/flamegraphs/' + file;
+      frame.style.height = '1400px';
+
+      function fitAndScrollToBottom() {
+        try {
+          const doc = frame.contentDocument;
+          const svg = doc && doc.documentElement;
+          if (!svg) return;
+          // Inferno adapts the SVG width while keeping its height in pixels.
+          frame.style.height = svg.getAttribute('height') + 'px';
+          requestAnimationFrame(function () {
+            window.scrollTo(0, document.documentElement.scrollHeight);
+          });
+        } catch (_) {}
+      }
+
+      frame.addEventListener('load', fitAndScrollToBottom);
+      window.addEventListener('resize', fitAndScrollToBottom);
+      document.body.appendChild(frame);
+    })();
+  </script>
+</body>
+</html>
